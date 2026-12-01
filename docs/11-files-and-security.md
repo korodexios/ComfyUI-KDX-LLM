@@ -24,7 +24,7 @@ Paths can be overridden via environment variables:
 
 ## Security
 
-Public LLM server hosts must be explicitly whitelisted via the `KDX_ALLOWED_HOSTS` environment variable (comma-separated hostnames). Localhost, private, and link-local IP addresses are allowed by default.
+For the web UI proxy routes (model list, load/unload), public LLM server hosts must be explicitly whitelisted via the `KDX_ALLOWED_HOSTS` environment variable (comma-separated hostnames). Running a workflow does **not** check this list or the key list below: the nodes use the URL, `api_key` and `api_key_env` the workflow carries, so check them before running a workflow from someone else. A key typed into `api_key` is saved in the workflow and in image metadata; prefer `KDX_LLM_API_KEY`. Localhost, private, and link-local IP addresses are allowed by default.
 
 The web UI proxy routes (model list, load/unload) only read the API key from `KDX_LLM_API_KEY`. If a Client node uses a different `api_key_env`, add that variable name to `KDX_ALLOWED_KEY_ENVS` (comma-separated); otherwise the request is rejected. This stops a remote caller from making ComfyUI send an arbitrary environment secret to a host of its choosing.
 

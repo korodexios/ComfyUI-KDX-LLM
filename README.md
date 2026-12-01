@@ -46,8 +46,9 @@ after the field. No parsing, no text cutting. [How to](docs/09-guide.md#asking-f
 
 ### What else it does well
 
-- **Your server only:** requests go to the URL you enter. Public hosts must be
-  [allowed explicitly](docs/11-files-and-security.md#security).
+- **Your server only:** requests go to the URL in the Client node. The editor's buttons reach public hosts only when you
+  [allow them](docs/11-files-and-security.md#security); a run uses whatever URL the workflow carries, so check it in
+  workflows from other people.
 - **An LLM on/off switch without a Switch node:** with `llm_enabled` off, Chat makes no call and passes your prompt
   on unchanged. [Details](docs/09-guide.md#turning-the-llm-onoff-with-a-switch)
 - **Load and unload models** from the node, or free the memory automatically after the answer.
