@@ -20,6 +20,8 @@ in every ComfyUI venv.
 
 ## First Workflow (2 nodes)
 
+![Client, Chat and the answer](images/simple-chat.webp)
+
 1. **Add a 🔌 LLM Client node**
    - `url` → your server address (e.g. `http://localhost:8080`)
    - `model` → model name as shown by the server

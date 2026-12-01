@@ -13,6 +13,10 @@ installation, the node list and how the pack works with KDX Wildcard Studio and 
 | [`06-sampling.md`](06-sampling.md) | Merge priority, profiles, presets, reasoning mode |
 | [`07-provider.md`](07-provider.md) | Provider override, known providers, model load/unload |
 | [`08-v3.md`](08-v3.md) | ComfyUI V3 adapter behind the `KDX_LLM_V3` switch |
+| [`09-guide.md`](09-guide.md) | How-to: JSON fields, templates, LLM switch, saved prompts, context, reasoning |
+| [`10-kdx-packs.md`](10-kdx-packs.md) | With KDX Wildcard Studio and KDX Resolution |
+| [`11-files-and-security.md`](11-files-and-security.md) | Where data is saved, allowed hosts and keys, requirements |
+| [`12-development.md`](12-development.md) | Tests, checking against a real model |
 
 All source paths are relative to the pack root (the directory containing `__init__.py`).
 

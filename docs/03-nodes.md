@@ -1,10 +1,45 @@
 # KDX LLM — Node Reference
 
+## All nodes
+
+| Node | Description |
+|------|-------------|
+| 🔌 **LLM Client** | Server URL, model selection, context window, API key, persistent model profile, provider override |
+| 🎛️ **LLM Sampling (Simple)** | Core sampling params with per-parameter ON/OFF switches |
+| 🔬 **LLM Sampling (Advanced)** | Provider-specific params: MiRoStat, repeat_last_n, thinking_budget, raw JSON override |
+| ⚡ **Quick Sampling Presets** | One-click presets — balanced, creative, precise, reasoning, json_output |
+| 💬 **LLM Chat** | Main chat node — model presets, prompts, thinking toggle, streaming, media, sessions, tools |
+| 🔄 **LLM Session** | Session manager: create, reset, import, or pass through, save and load conversation sessions |
+| 📝 **System Prompt** | Save, load, and delete reusable system prompts |
+| 📋 **User Prompt** | Save, load, and delete reusable user prompts |
+| 💾 **Model Profile** | Persistent per-model sampling profiles with glob pattern matching |
+| ✂️ **Response Formatter** | Post-process LLM output: strip, extract code, truncate, remove thinking tags |
+| 🎬 **Media Settings** | Video frame extraction and audio config for multi-modal LLMs |
+| 🛠️ **LLM Tool** | Define OpenAI-compatible function-calling tools |
+| 🔍 **Diagnostics** | Server health check, model list, capability detection |
+| 📈 **Stats** | Token usage, generation time, tokens/second |
+| 🔑 **JSON Extract** | Take one value out of a JSON answer by key (`rewritten_prompt`, `scene.lighting`, `shots.0.prompt`) |
+| 🧩 **Prompt Template** | Build a prompt from a template with `{placeholders}` filled from inputs and `name = value` lines |
+| 📐 **JSON Output Format** | Turn a list of fields into system-prompt instructions so the model answers with exactly those JSON keys |
+| 🗂️ **JSON Fields** | Split a JSON answer into up to 6 separate text outputs (labelled with the field names) |
+
+Every node also shows a short "what is this for" description in ComfyUI's node info panel.
+
+Nodes are coloured by role so a graph is easy to read: **blue** = connection (Client, Model Profile,
+Diagnostics), **purple** = settings (Sampling, Presets, Media, Tool), **green** = prompts,
+**cyan** = Chat / Session, **pale blue** = working with the answer (JSON Extract/Fields, Formatter, Stats).
+Colours you set yourself are kept.
+
+The Chat node shows the answer inside the node — live while it streams. Less common options
+(streaming, media mode, history limits, JSON sampling, load/unload) are behind the **🔧 advanced** toggle.
+
 All nodes are in the `KDX/LLM` category. 14 nodes total.
 
 ---
 
 ## 🔌 KDX • LLM Client
+
+![Client, Model Profile and Diagnostics nodes](images/nodes-connect.webp)
 
 **File:** `client.py`
 
@@ -40,6 +75,8 @@ Client(url="http://localhost:8080", model="Qwen3.5-27B", provider="llama_cpp_rou
 ---
 
 ## 💬 KDX • LLM Chat
+
+![Chat and Session nodes](images/nodes-chat.webp)
 
 **File:** `chat.py`
 
@@ -212,6 +249,8 @@ Chat 1 → session output → Session(action="reset") → session output → Cha
 
 ## 🎛️ KDX • LLM Simple Sampling
 
+![Sampling, Quick Presets, Media Settings and Tool nodes](images/nodes-settings.webp)
+
 **File:** `options.py`
 
 Core sampling parameters with per-parameter ON/OFF switches.
@@ -304,6 +343,8 @@ Matching precedence (4-tier): exact → case-insensitive → suffix (`model-`) �
 ---
 
 ## 📝 KDX • LLM System Prompt
+
+![System Prompt, User Prompt, Prompt Template and JSON Output Format nodes](images/nodes-prompts.webp)
 
 **File:** `system_prompt_node.py`
 
@@ -455,6 +496,8 @@ Token usage, generation time, tokens/second.
 ---
 
 ## 🔑 KDX • JSON Extract
+
+![JSON Extract, JSON Fields, Response Formatter and Stats nodes](images/nodes-answer.webp)
 
 **File:** `json_extract_node.py`
 
