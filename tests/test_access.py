@@ -1,0 +1,159 @@
+"""Which servers may be contacted and which keys may be sent (runs and editor buttons alike)."""
+
+import http.server
+import importlib
+import json
+import os
+import sys
+import threading
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PKG = os.path.basename(ROOT).replace("-", "_") + "_access"
+
+
+def load(name):
+    if PKG not in sys.modules:
+        import types
+
+        pkg = types.ModuleType(PKG)
+        pkg.__path__ = [ROOT]
+        sys.modules[PKG] = pkg
+    return importlib.import_module(f"{PKG}.{name}")
+
+
+@pytest.fixture(autouse=True)
+def clean(monkeypatch, tmp_path):
+    for name in ("KDX_ALLOWED_HOSTS", "KDX_ALLOWED_KEY_ENVS", "KDX_LLM_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("KDX_LLM_API_KEYS_FILE", str(tmp_path / "api_keys.json"))
+
+
+@pytest.mark.parametrize("url", [
+    "http://127.0.0.1:8080", "http://localhost:1234", "http://[::1]:8080", "http://192.168.1.5:8080",
+    "http://10.0.0.2", "http://ollama:11434", "http://host.docker.internal:8080", "http://box.local:8080",
+    "http://box.lan", "http://box.home.arpa",
+])
+def test_local_servers_allowed(url):
+    load("access").check_url(url)
+
+
+@pytest.mark.parametrize("url", [
+    "https://api.openai.com", "https://evil.example", "http://8.8.8.8", "ftp://127.0.0.1", "", "http://",
+    "http://user:pw@127.0.0.1", "http://127.0.0.1\\@evil.example", "http://127.0.0.1 .evil.example",
+    "http://127.0.0.1\n.evil.example", "http://localhost.evil.example", "http://2130706433.evil.example",
+    "http://134744072", "http://0x08080808", "http://0x8080808:80", "http://evil。example",
+    "http://127.0.0.1:99999", "http://127.0.0.1?x=1", "http://127.0.0.1#x",
+])
+def test_other_servers_refused(url):
+    with pytest.raises(ValueError, match="KDX LLM"):
+        load("access").check_url(url)
+
+
+def test_listed_public_host_allowed(monkeypatch):
+    monkeypatch.setenv("KDX_ALLOWED_HOSTS", "api.example.com, other.example")
+    load("access").check_url("https://API.example.com/v1")
+    with pytest.raises(ValueError):
+        load("access").check_url("https://sub.api.example.com")
+
+
+def test_version_is_the_same_everywhere():
+    def text(name):
+        with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+            return f.read()
+
+    version = text("VERSION").strip()
+    assert f'\nversion = "{version}"' in text("pyproject.toml")
+    assert f"\n## {version} - " in text("CHANGELOG.md")
+
+
+def test_client_refuses_unlisted_host():
+    with pytest.raises(ValueError, match="KDX_ALLOWED_HOSTS"):
+        load("_http").LLMClient("https://evil.example")
+
+
+def test_client_never_reads_other_environment_secrets(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "secret")
+    with pytest.raises(ValueError, match="OPENAI_API_KEY"):
+        load("_http").LLMClient("http://127.0.0.1", api_key_env="OPENAI_API_KEY")
+    # A typed key does not make the name readable either.
+    assert load("_http").LLMClient("http://127.0.0.1", api_key="typed", api_key_env="OPENAI_API_KEY").api_key == "typed"
+
+
+def test_client_reads_default_and_listed_env(monkeypatch):
+    monkeypatch.setenv("KDX_LLM_API_KEY", "a")
+    monkeypatch.setenv("MY_KEY", "b")
+    monkeypatch.setenv("KDX_ALLOWED_KEY_ENVS", "MY_KEY")
+    assert load("_http").LLMClient("http://127.0.0.1").api_key == "a"
+    assert load("_http").LLMClient("http://127.0.0.1", api_key_env="MY_KEY").api_key == "b"
+
+
+def test_saved_key_goes_only_to_its_server(tmp_path):
+    keys = load("key_store")
+    ref = keys.save("home", "s3cret", "http://127.0.0.1:8080/v1")
+    assert ref == "key:home"
+    assert load("_http").LLMClient("http://127.0.0.1:8080", api_key_env=ref).api_key == "s3cret"
+    for url in ("http://127.0.0.1:9090", "https://127.0.0.1:8080", "http://192.168.1.9:8080"):
+        with pytest.raises(ValueError, match="home"):
+            load("_http").LLMClient(url, api_key_env=ref)
+    with pytest.raises(ValueError, match="nope"):
+        load("_http").LLMClient("http://127.0.0.1:8080", api_key_env="key:nope")
+
+
+def test_saving_again_keeps_other_keys_and_names_are_checked():
+    keys = load("key_store")
+    keys.save("one", "1", "http://127.0.0.1:1")
+    keys.save("two", "2", "http://127.0.0.1:2")
+    assert keys.resolve("key:one", "http://127.0.0.1:1") == "1"
+    for bad in ("", "a/b", "..", "x" * 65, "a b"):
+        with pytest.raises(ValueError):
+            keys.save(bad, "k", "http://127.0.0.1:1")
+    for bad in ("", "a\nb", "a b", "é"):
+        with pytest.raises(ValueError):
+            keys.save("ok", bad, "http://127.0.0.1:1")
+    with pytest.raises(ValueError):
+        keys.save("ok", "k", "https://evil.example")
+
+
+def test_damaged_key_file_is_not_overwritten(tmp_path):
+    (tmp_path / "api_keys.json").write_text("{broken", encoding="utf-8")
+    with pytest.raises(ValueError, match="api_keys.json"):
+        load("key_store").save("one", "1", "http://127.0.0.1:1")
+    assert (tmp_path / "api_keys.json").read_text(encoding="utf-8") == "{broken"
+
+
+def test_key_file_is_private(tmp_path):
+    load("key_store").save("one", "1", "http://127.0.0.1:1")
+    data = json.loads((tmp_path / "api_keys.json").read_text(encoding="utf-8"))
+    assert data["keys"]["one"]["key"] == "1"
+    if os.name == "posix":
+        assert (tmp_path / "api_keys.json").stat().st_mode & 0o077 == 0
+
+
+def test_redirects_are_not_followed():
+    hits = []
+
+    class Target(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            hits.append(self.path)
+            if self.path == "/v1/models":
+                self.send_response(307)
+                self.send_header("Location", "/elsewhere")
+            else:
+                self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Target)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        client = load("_http").LLMClient(f"http://127.0.0.1:{server.server_address[1]}")
+        with pytest.raises(Exception, match="(?i)redirect"):
+            client._get("/v1/models")
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert hits == ["/v1/models"]

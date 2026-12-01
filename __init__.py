@@ -5,9 +5,9 @@ import os
 _VERSION_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")
 try:
     with open(_VERSION_FILE, "r", encoding="utf-8") as _version_file:
-        VERSION = _version_file.read().strip() or "0.10.5"
+        VERSION = _version_file.read().strip() or "0.10.7"
 except OSError:
-    VERSION = "0.10.5"
+    VERSION = "0.10.7"
 __version__ = VERSION
 
 from .client import (
@@ -93,7 +93,9 @@ setup_routes()
 # only, while comfy_api v0_0_2 is still unstable and the other 12 nodes
 # have no V3 adapters yet.
 # ---------------------------------------------------------------------------
-_V3_ENABLED = os.environ.get("KDX_LLM_V3", "").strip().lower() in ("1", "true", "yes")
+from .kdx_core.env import env as _env  # noqa: E402
+
+_V3_ENABLED = _env("KDX_LLM_V3").lower() in ("1", "true", "yes")
 
 if _V3_ENABLED:
     # V3 mode: no V1 dict at module level -> loader uses comfy_entrypoint.

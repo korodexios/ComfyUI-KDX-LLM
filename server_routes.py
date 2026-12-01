@@ -16,9 +16,6 @@ Security:
 """
 
 import asyncio
-import ipaddress
-import os
-from urllib.parse import urlparse
 
 try:
     import requests
@@ -29,6 +26,8 @@ from aiohttp import web
 from server import PromptServer
 
 from ._http import LLMClient, normalize_base_url
+from .access import DEFAULT_KEY_ENV, check_key_env, check_url
+from . import key_store
 from . import prompt_store
 from . import user_prompt_store
 from . import sampling_store
@@ -38,75 +37,16 @@ from .kdx_core.profile_resolver import match_all_profiles
 import json
 
 
-def _allowed_hosts() -> set[str]:
-    env = os.environ.get("KDX_ALLOWED_HOSTS", "")
-    return {
-        host.strip().lower()
-        for host in env.split(",")
-        if host.strip()
-    }
-
-
-def _url_allowed(url: str) -> bool:
-    try:
-        parsed = urlparse(url)
-        host = (parsed.hostname or "").lower()
-        if parsed.scheme not in {"http", "https"}:
-            return False
-        if parsed.username or parsed.password:
-            return False
-    except Exception:
-        return False
-
-    if not host:
-        return False
-
-    if host in _allowed_hosts():
-        return True
-
-    try:
-        address = ipaddress.ip_address(host)
-        return (
-            address.is_private
-            or address.is_loopback
-            or address.is_link_local
-        )
-    except ValueError:
-        return host in {"localhost", "localhost.localdomain"}
-
-
 def _resolve_url(url: str) -> str:
     normalized = normalize_base_url(url)
-    if not normalized:
-        raise ValueError("URL is empty")
-
-    if not _url_allowed(normalized):
-        raise ValueError(
-            "Target host is not allowed. Add the hostname to KDX_ALLOWED_HOSTS "
-            "if this is an intentional public/external endpoint."
-        )
-
+    check_url(normalized)
     return normalized
 
 
-DEFAULT_KEY_ENV = "KDX_LLM_API_KEY"
-
-
-def _allowed_key_envs() -> set[str]:
-    env = os.environ.get("KDX_ALLOWED_KEY_ENVS", "")
-    names = {name.strip() for name in env.split(",") if name.strip()}
-    names.add(DEFAULT_KEY_ENV)
-    return names
-
-
 def _resolve_key_env(name: str) -> str:
-    name = (name or "").strip() or DEFAULT_KEY_ENV
-    if name not in _allowed_key_envs():
-        raise ValueError(
-            f"api_key_env '{name}' is not allowed for web UI requests. "
-            "Use KDX_LLM_API_KEY or add the variable name to KDX_ALLOWED_KEY_ENVS."
-        )
-    return name
+    """A saved key (``key:<name>``) or an environment variable that may be read."""
+    name = (name or "").strip()
+    return name if name.startswith(key_store.PREFIX) else check_key_env(name)
 
 
 async def _run_blocking(func, *args, **kwargs):
@@ -364,6 +304,19 @@ def setup_routes():
             if not sampling_store.delete(key):
                 raise RuntimeError(f"Profile '{key}' not found.")
             return web.json_response({"status": "ok", "deleted": key})
+        except Exception as exc:
+            return web.json_response({"status": "error", "error": str(exc)}, status=400)
+
+    @routes.post("/kdx_llm/keys/save")
+    async def save_key(request):
+        """Keep an API key on the server. The answer holds only its reference, never the key."""
+        if request.content_type != "application/json":  # a plain web form from another site cannot send this
+            return web.json_response({"status": "error", "error": "JSON expected"}, status=415)
+        try:
+            body = await request.json()
+            url = _resolve_url(_body_value(body, "url"))
+            ref = await _run_blocking(key_store.save, _body_value(body, "name"), _body_value(body, "api_key"), url)
+            return web.json_response({"status": "ok", "ref": ref})
         except Exception as exc:
             return web.json_response({"status": "error", "error": str(exc)}, status=400)
 

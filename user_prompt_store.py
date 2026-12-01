@@ -6,6 +6,7 @@ but for user-facing prompts (the actual questions/messages you send).
 import json
 import os
 import threading
+from .kdx_core.env import env as read_env
 from ._store_utils import backup_if_corrupt
 
 FILE_NAME = "user_prompts.json"
@@ -13,7 +14,7 @@ _lock = threading.Lock()
 
 
 def store_path():
-    env = os.environ.get("KDX_LLM_USER_PROMPTS_FILE", "").strip()
+    env = read_env("KDX_LLM_USER_PROMPTS_FILE")
     if env:
         return os.path.expanduser(env)
     try:

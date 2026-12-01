@@ -1,0 +1,10 @@
+# Not needed at run time: kept in the repository, left out of the Comfy Registry package.
+/tests/
+/docs/
+/.github/
+.gitattributes
+.python-version
+ruff.toml
+pytest.ini
+/tools_dev/
+mypy.ini

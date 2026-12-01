@@ -51,11 +51,11 @@ class KDX_LLM_Client:
                 }),
                 "api_key": ("STRING", {
                     "default": "",
-                    "tooltip": "Bearer token. Leave empty to use the environment variable.",
+                    "tooltip": "Saved in the workflow and in images as plain text! Type the key, then click 'save key on server': only its name stays here. Leave empty to use api_key_env.",
                 }),
                 "api_key_env": ("STRING", {
                     "default": "KDX_LLM_API_KEY",
-                    "tooltip": "Environment variable used when api_key is empty.",
+                    "tooltip": "Where the key comes from when api_key is empty: key:<name> (a key saved on the server) or an environment variable (KDX_LLM_API_KEY, or one listed in KDX_ALLOWED_KEY_ENVS).",
                 }),
                 "timeout": ("INT", {
                     "default": 300,

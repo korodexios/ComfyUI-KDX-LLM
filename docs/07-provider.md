@@ -110,5 +110,5 @@ The router's load/unload endpoints are used directly. No `/v1/models` or
 ## Security Note
 
 Provider override is a **convenience for known servers**. It does not bypass
-the `KDX_ALLOWED_HOSTS` host whitelist. The host check in `_is_host_allowed()`
-still applies regardless of provider.
+the `KDX_ALLOWED_HOSTS` host whitelist. The checks in `access.py` (see
+[Security](11-files-and-security.md#security)) still apply regardless of provider.

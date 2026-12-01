@@ -1,7 +1,7 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { ComfyWidgets } from "../../scripts/widgets.js";
-import { ensureTheme, showPicker, toast } from "./kdx_llm/theme.mjs?v=0.10.5";
+import { ensureTheme, showPicker, toast } from "./kdx_llm/theme.mjs?v=0.10.7";
 
 // ── Node colours by role (LiteGraph's built-in palette values) ──────
 // Applied only to freshly created nodes; a colour the user picked is kept,
@@ -364,6 +364,32 @@ app.registerExtension({
                     });
                 }
             } catch (e) { toast(`Model discovery failed: ${e.message}`, false); }
+        }, { serialize: false });
+
+        // The key typed into api_key moves to the server; the workflow keeps only "key:<name>".
+        node.addWidget("button", "🔑 save key on server", "", async () => {
+            const keyWidget = getWidget(node, "api_key");
+            const envWidget = getWidget(node, "api_key_env");
+            const apiKey = keyWidget?.value?.trim();
+            if (!apiKey || !envWidget) { toast("Type the key into api_key first.", false); return; }
+            const url = config().url;
+            const current = String(envWidget.value || "");
+            const name = window.prompt(`Name for this key (it will only be sent to ${url}):`,
+                current.startsWith("key:") ? current.slice(4) : "my_server");
+            if (!name) return;
+            try {
+                const res = await api.fetchApi("/kdx_llm/keys/save", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, api_key: apiKey, url }),
+                });
+                const data = await res.json();
+                if (data.status !== "ok") { toast(data.error || "The key was not saved.", false); return; }
+                envWidget.value = data.ref;
+                keyWidget.value = "";
+                node.setDirtyCanvas(true, true);
+                toast(`Key saved on the server as ${data.ref}. Save the workflow again.`);
+            } catch (e) { toast(`Saving the key failed: ${e.message}`, false); }
         }, { serialize: false });
 
         node.addWidget("button", "▶ load", "", async () => {

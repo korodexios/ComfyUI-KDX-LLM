@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.10.7 - 2026-12-01
+
+### Security
+- The server and key checks now apply when a workflow **runs**, not only to the buttons. Before, a workflow from
+  someone else could send the prompt, images and any environment variable (through `api_key_env`) to any server.
+- **Changed behaviour:** servers outside the local network (cloud APIs, Tailscale addresses) need
+  `KDX_ALLOWED_HOSTS`, and a variable other than `KDX_LLM_API_KEY` needs `KDX_ALLOWED_KEY_ENVS`, also for runs.
+- Redirects from the LLM server are no longer followed.
+
+### Added
+- **🔑 save key on server** on the Client node: the key moves to `user/kdx_llm/api_keys.json`, the workflow keeps
+  only `key:<name>`, and the key is sent only to the server it was saved for.
+
+### Changed
+- Environment variables are read in one place (`kdx_core/env.py`).
+- The Comfy Registry package no longer contains tests, docs and developer tools (`.comfyignore`).
+- Shorter README with screenshots; the details moved to `docs/`.
+
+### Fixed
+- `VERSION` and the web cache version were still 0.10.5 in 0.10.6.
+
 ## 0.10.5 - 2026-11-26
 
 ### Changed

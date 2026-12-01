@@ -7,6 +7,7 @@ import json
 import os
 import threading
 
+from .kdx_core.env import env as read_env
 from .kdx_core.profile_resolver import (
     MODES,
     normalize_profile,
@@ -19,7 +20,7 @@ _lock = threading.Lock()
 
 
 def store_path():
-    env = os.environ.get("KDX_LLM_PROFILES_FILE", "").strip()
+    env = read_env("KDX_LLM_PROFILES_FILE")
     if env:
         return os.path.expanduser(env)
     try:

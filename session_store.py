@@ -8,6 +8,7 @@ and reload a conversation by name.
 import json
 import os
 import threading
+from .kdx_core.env import env as read_env
 from ._store_utils import backup_if_corrupt
 
 FILE_NAME = "sessions.json"
@@ -15,7 +16,7 @@ _lock = threading.Lock()
 
 
 def store_path():
-    env = os.environ.get("KDX_LLM_SESSIONS_FILE", "").strip()
+    env = read_env("KDX_LLM_SESSIONS_FILE")
     if env:
         return os.path.expanduser(env)
     try:

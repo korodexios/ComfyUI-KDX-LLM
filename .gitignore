@@ -22,6 +22,7 @@ system_prompts.json
 user_prompts.json
 quick_sampling_presets.json
 sessions.json
+api_keys.json
 *.tmp
 
 # OS

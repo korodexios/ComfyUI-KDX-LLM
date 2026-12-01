@@ -118,6 +118,6 @@ In V3 mode, the equivalent is `fingerprint_inputs` (same `build_fingerprint_key`
 
 ## Security
 
-Public LLM server hosts must be whitelisted via `KDX_ALLOWED_HOSTS`
-(comma-separated hostnames). Localhost, private, and link-local IPs are
-allowed by default. See `_http.py` → `_is_host_allowed()`.
+`LLMClient` calls `access.resolve_key()`, so every request is checked: which server
+(`KDX_ALLOWED_HOSTS`) and which key (`KDX_ALLOWED_KEY_ENVS`, `key_store.py`).
+See [Security](11-files-and-security.md#security).

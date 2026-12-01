@@ -20,6 +20,8 @@ import os
 import re
 import threading
 
+from .kdx_core.env import env as read_env
+
 FILE_NAME = "system_prompts.json"  # legacy single-file store (migrated)
 DIR_NAME = "system_prompts"
 EXTENSIONS = (".md", ".txt")
@@ -44,17 +46,17 @@ def _user_base():
 
 def legacy_path():
     """The old ``system_prompts.json`` (only read for migration)."""
-    env = os.environ.get("KDX_LLM_PROMPTS_FILE", "").strip()
+    env = read_env("KDX_LLM_PROMPTS_FILE")
     if env:
         return os.path.expanduser(env)
     return os.path.join(_user_base(), FILE_NAME)
 
 
 def store_dir():
-    env = os.environ.get("KDX_LLM_PROMPTS_DIR", "").strip()
+    env = read_env("KDX_LLM_PROMPTS_DIR")
     if env:
         return os.path.expanduser(env)
-    if os.environ.get("KDX_LLM_PROMPTS_FILE", "").strip():
+    if read_env("KDX_LLM_PROMPTS_FILE"):
         # tests / tools that point at a file: keep the folder next to it
         return os.path.splitext(legacy_path())[0]
     return os.path.join(_user_base(), DIR_NAME)

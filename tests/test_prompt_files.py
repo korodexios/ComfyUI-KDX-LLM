@@ -1,21 +1,24 @@
 """System prompts as one file per prompt (prompt_store.py): any text, migration, robustness."""
 
-import importlib.util
+import importlib
 import json
 import os
 import shutil
+import sys
 import tempfile
 import time
+import types
 import unittest
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def load_store():
-    spec = importlib.util.spec_from_file_location("kdx_prompt_store_files", os.path.join(BASE, "prompt_store.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    pkg = types.ModuleType("kdx_prompt_store_files")
+    pkg.__path__ = [BASE]
+    sys.modules[pkg.__name__] = pkg
+    sys.modules.pop("kdx_prompt_store_files.prompt_store", None)  # a fresh store for every test
+    return importlib.import_module("kdx_prompt_store_files.prompt_store")
 
 
 class PromptFilesBase(unittest.TestCase):

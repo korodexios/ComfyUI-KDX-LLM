@@ -46,9 +46,9 @@ after the field. No parsing, no text cutting. [How to](docs/09-guide.md#asking-f
 
 ### What else it does well
 
-- **Your server only:** requests go to the URL in the Client node. The editor's buttons reach public hosts only when you
-  [allow them](docs/11-files-and-security.md#security); a run uses whatever URL the workflow carries, so check it in
-  workflows from other people.
+- **Your server only:** requests stay on your machine and local network. Other servers work only when you
+  [allow them](docs/11-files-and-security.md#security), so a workflow from someone else cannot send your data away.
+- **Keys stay out of workflows and images:** 🔑 *save key on server* keeps the key on your machine, for that one server.
 - **An LLM on/off switch without a Switch node:** with `llm_enabled` off, Chat makes no call and passes your prompt
   on unchanged. [Details](docs/09-guide.md#turning-the-llm-onoff-with-a-switch)
 - **Load and unload models** from the node, or free the memory automatically after the answer.

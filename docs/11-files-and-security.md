@@ -14,6 +14,7 @@ All saved profiles and prompts are stored in ComfyUI's user directory (`ComfyUI/
 | `user_prompts.json` | Named user prompts |
 | `quick_sampling_presets.json` | User-defined sampling presets; an old pack-local file is migrated here once |
 | `sessions.json` | Named saved conversation sessions |
+| `api_keys.json` | API keys saved with 🔑 (see [Security](#security)); do not share this file |
 
 Paths can be overridden via environment variables:
 - `KDX_LLM_PROFILES_FILE`
@@ -21,12 +22,35 @@ Paths can be overridden via environment variables:
 - `KDX_LLM_USER_PROMPTS_FILE`
 - `KDX_LLM_PRESETS_FILE`
 - `KDX_LLM_SESSIONS_FILE`
+- `KDX_LLM_API_KEYS_FILE`
 
 ## Security
 
-For the web UI proxy routes (model list, load/unload), public LLM server hosts must be explicitly whitelisted via the `KDX_ALLOWED_HOSTS` environment variable (comma-separated hostnames). Running a workflow does **not** check this list or the key list below: the nodes use the URL, `api_key` and `api_key_env` the workflow carries, so check them before running a workflow from someone else. A key typed into `api_key` is saved in the workflow and in image metadata; prefer `KDX_LLM_API_KEY`. Localhost, private, and link-local IP addresses are allowed by default.
+A workflow carries its own server URL and key name, so KDX LLM checks both, when a workflow runs and when you use the
+buttons on the nodes. A workflow from someone else cannot send your prompt, images or keys to a server of its choice
+on the internet.
 
-The web UI proxy routes (model list, load/unload) only read the API key from `KDX_LLM_API_KEY`. If a Client node uses a different `api_key_env`, add that variable name to `KDX_ALLOWED_KEY_ENVS` (comma-separated); otherwise the request is rejected. This stops a remote caller from making ComfyUI send an arbitrary environment secret to a host of its choosing.
+**Servers.** Allowed without any setting: this machine and your local network (`localhost`, private and link-local
+IP addresses, names without a dot such as `ollama`, and names ending in `.local`, `.lan`, `.internal`, `.home.arpa`
+or `.localhost`). Every other server, such as a cloud API or a Tailscale address, has to be listed in
+`KDX_ALLOWED_HOSTS` (host names separated by commas) when ComfyUI starts:
+
+```bash
+KDX_ALLOWED_HOSTS=api.openai.com python main.py
+```
+
+Redirects are not followed: enter the server's final URL.
+
+**API keys.** Three ways, best first:
+
+1. **Saved on the server.** Type the key into `api_key` on the Client node and click **🔑 save key on server**. The
+   field is emptied and `api_key_env` becomes `key:<name>`. The key is kept in `user/kdx_llm/api_keys.json` as plain
+   text (readable only by the ComfyUI user on Linux and macOS) and is only ever sent to the server (scheme, host and
+   port) it was saved for. No route returns it. Save the workflow again afterwards: older files and images keep the
+   key that was typed.
+2. **Environment variable.** `KDX_LLM_API_KEY`, or another one whose name is listed in `KDX_ALLOWED_KEY_ENVS`
+   (separated by commas). Other variables are never read.
+3. **Typed into `api_key`.** It works, but it is saved as plain text in the workflow and in every image made with it.
 
 ## V3 Compatibility
 

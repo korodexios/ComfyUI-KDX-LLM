@@ -6,13 +6,14 @@ detected at runtime.
 """
 
 import json
-import os
 import time
 
 try:
     import requests
 except ImportError:
     requests = None
+
+from .access import resolve_key
 
 
 _DETECT_TTL = 60.0
@@ -96,12 +97,14 @@ class LLMClient:
                 "Install it in the Python environment used by ComfyUI."
             )
         self.base_url = normalize_base_url(base_url)
-        env_name = (api_key_env or "KDX_LLM_API_KEY").strip()
-        self.api_key = api_key or os.environ.get(env_name, "")
+        # Refuses servers and keys this workflow may not use (see access.py).
+        self.api_key = resolve_key(self.base_url, api_key, api_key_env)
         self.timeout = max(1, int(timeout))
         self.max_retries = max(0, int(max_retries))
         self.provider = (provider or "auto").strip().lower()
         self._session = requests.Session()
+        # An allowed server must not be able to send the request on to another one.
+        self._session.max_redirects = 0
 
     def _headers(self):
         headers = {
