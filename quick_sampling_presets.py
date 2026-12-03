@@ -7,14 +7,10 @@ Wire the output (KDX_LLM_OPTIONS) into the Chat node or Client node.
 """
 import json
 import os
-from .kdx_core.env import env as read_env
 from ._store_utils import backup_if_corrupt
 
 # Default presets — user-editable. Prefer ComfyUI user directory when available.
 def _store_path():
-    env = read_env("KDX_LLM_PRESETS_FILE")
-    if env:
-        return os.path.expanduser(env)
     try:
         import folder_paths
         return os.path.join(folder_paths.get_user_directory(), "kdx_llm", "quick_sampling_presets.json")

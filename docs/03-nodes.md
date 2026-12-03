@@ -53,7 +53,7 @@ consumed by the Chat node.
 | `url` | STRING | — | Server base URL (e.g. `http://localhost:8080`) |
 | `model` | STRING | — | Model name (auto-populated from server model list) |
 | `api_key` | STRING | `""` | Bearer token (empty for local servers) |
-| `api_key_env` | STRING | `"KDX_LLM_API_KEY"` | Env var name for the API key (if `api_key` is empty) |
+| `api_key_env` | STRING | `""` | Saved key `key:<name>`, used if `api_key` is empty |
 | `context_length` | INT | `4096` | Context window size (512–262144) |
 | `timeout` | INT | `300` | HTTP timeout in seconds |
 | `max_retries` | INT | `2` | Retry count on transient failures |

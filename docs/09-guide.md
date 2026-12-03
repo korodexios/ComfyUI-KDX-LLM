@@ -16,7 +16,7 @@
 - **Provider override** — explicit provider selection skips the server-type probes
 - **Response post-processing** — strip whitespace, extract code blocks, truncate, remove thinking tags
 - **Structured response** — 9th output slot: `KDXLLMResponse` with content, reasoning, json, tool_calls, usage, timings
-- **V3 ready** — ComfyUI V3 schema adapter behind `KDX_LLM_V3=1` environment switch
+- **V3 ready** — ComfyUI V3 schema adapter behind the `"v3": true` setting
 
 ## Quick Start
 

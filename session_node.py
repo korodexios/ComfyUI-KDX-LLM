@@ -24,7 +24,12 @@ from . import session_store
 
 
 class KDX_LLM_Session:
-    DESCRIPTION = "Manages a conversation history. new = start fresh, save / load = store or restore a conversation by name, import_json = load messages, reset = clear. Connect 'session' to Chat's session input."
+    DESCRIPTION = (
+        "Manages a conversation history. "
+        "new = start fresh, save / load = store or restore a conversation by name, "
+        "import_json = load messages, reset = clear. "
+        "Connect 'session' to Chat's session input."
+    )
 
     CATEGORY = "KDX/LLM"
     RETURN_TYPES = ("KDX_LLM_SESSION", "STRING", "INT")
@@ -44,7 +49,14 @@ class KDX_LLM_Session:
                     ["new", "passthrough", "reset", "import_json", "save", "load"],
                     {
                         "default": "new",
-                        "tooltip": "new = create fresh session; passthrough = inspect/forward connected session; reset = clear messages; import_json = load custom JSON; save = persist connected session; load = load persisted session.",
+                        "tooltip": (
+                            "new = create fresh session; "
+                            "passthrough = inspect/forward connected session; "
+                            "reset = clear messages; "
+                            "import_json = load custom JSON; "
+                            "save = persist connected session; "
+                            "load = load persisted session."
+                        ),
                     },
                 ),
             },
@@ -65,7 +77,10 @@ class KDX_LLM_Session:
                     {
                         "default": "",
                         "multiline": True,
-                        "tooltip": "JSON array of messages [{'role': 'user'|'assistant', 'content': '...'}] used when action = import_json.",
+                        "tooltip": (
+                            "JSON array of messages [{'role': 'user'|'assistant', 'content': "
+                            "'...'}] used when action = import_json."
+                        ),
                     },
                 ),
                 "session_name": (

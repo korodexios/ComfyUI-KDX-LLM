@@ -6,11 +6,10 @@ Chat node.
 
 Security:
 - localhost/private/link-local targets are allowed by default
-- public hosts must be explicitly listed in KDX_ALLOWED_HOSTS
+- public hosts must be listed in "allowed_hosts" of the settings file
 - request API keys are accepted only in POST bodies, never query strings
-- ``api_key_env`` from a request may only name KDX_LLM_API_KEY or a variable
-  listed in KDX_ALLOWED_KEY_ENVS, so a caller cannot make the proxy send an
-  arbitrary environment secret (e.g. OPENAI_API_KEY) to a host it chooses
+- ``api_key_env`` from a request may only be a saved key (``key:<name>``);
+  no environment variable is ever read.
 - blocking HTTP calls run in a worker thread so they never stall ComfyUI's
   aiohttp event loop (UI, websocket, queue)
 """
@@ -26,7 +25,7 @@ from aiohttp import web
 from server import PromptServer
 
 from ._http import LLMClient, normalize_base_url
-from .access import DEFAULT_KEY_ENV, check_key_env, check_url
+from .access import DEFAULT_KEY_ENV, check_key_ref, check_url
 from . import key_store
 from . import prompt_store
 from . import user_prompt_store
@@ -44,9 +43,8 @@ def _resolve_url(url: str) -> str:
 
 
 def _resolve_key_env(name: str) -> str:
-    """A saved key (``key:<name>``) or an environment variable that may be read."""
-    name = (name or "").strip()
-    return name if name.startswith(key_store.PREFIX) else check_key_env(name)
+    """A saved key (``key:<name>``) or nothing."""
+    return check_key_ref(name)
 
 
 async def _run_blocking(func, *args, **kwargs):
@@ -63,7 +61,7 @@ def _error_message(exc: Exception) -> str:
     msg = str(exc)
     lowered = msg.lower()
     if "401" in lowered or "authentication" in lowered or "api key" in lowered:
-        msg += " — check the API key in the Client node or set KDX_LLM_API_KEY in the ComfyUI environment."
+        msg += " — check the API key in the Client node (type it and use 'save key on server')."
     elif "403" in lowered:
         msg += " — the server rejected the request; check API key or host permissions."
     return msg

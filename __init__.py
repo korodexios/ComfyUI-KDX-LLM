@@ -5,9 +5,9 @@ import os
 _VERSION_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")
 try:
     with open(_VERSION_FILE, "r", encoding="utf-8") as _version_file:
-        VERSION = _version_file.read().strip() or "0.10.7"
+        VERSION = _version_file.read().strip() or "0.11.0"
 except OSError:
-    VERSION = "0.10.7"
+    VERSION = "0.11.0"
 __version__ = VERSION
 
 from .client import (
@@ -88,14 +88,14 @@ setup_routes()
 #   elif comfy_entrypoint:   register V3
 #
 # Default: V1 (all nodes via NODE_CLASS_MAPPINGS) — production-safe.
-# KDX_LLM_V3=1: suppress NODE_CLASS_MAPPINGS so ComfyUI falls through to
+# "v3": true in the settings file: suppress NODE_CLASS_MAPPINGS so ComfyUI falls through to
 # comfy_entrypoint and registers the V3 Chat node. Intended for dev/test
 # only, while comfy_api v0_0_2 is still unstable and the other 12 nodes
 # have no V3 adapters yet.
 # ---------------------------------------------------------------------------
-from .kdx_core.env import env as _env  # noqa: E402
+from .settings import v3_enabled  # noqa: E402
 
-_V3_ENABLED = _env("KDX_LLM_V3").lower() in ("1", "true", "yes")
+_V3_ENABLED = v3_enabled()
 
 if _V3_ENABLED:
     # V3 mode: no V1 dict at module level -> loader uses comfy_entrypoint.

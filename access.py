@@ -4,8 +4,9 @@ A workflow comes with its own URL and key name, so a workflow from someone else 
 the prompt, an image or a secret of this machine to a server of its choice. ``LLMClient`` checks both here,
 for runs and for the editor's buttons.
 
-* Servers: this machine and the local network; anything else only when listed in ``KDX_ALLOWED_HOSTS``.
-* Keys from the environment: ``KDX_LLM_API_KEY`` and the names listed in ``KDX_ALLOWED_KEY_ENVS``.
+* Servers: this machine and the local network; anything else only when listed in ``allowed_hosts``
+  of the settings file (``settings.py``).
+* Keys: only a typed one or a saved one. Environment variables are not read.
 * Saved keys (``key:<name>``, see ``key_store``): only to the server they were saved for.
 """
 
@@ -13,25 +14,15 @@ import ipaddress
 import re
 from urllib.parse import urlsplit
 
-from .kdx_core.env import env
+from .settings import allowed_hosts, settings_path
 
-DEFAULT_KEY_ENV = "KDX_LLM_API_KEY"
+DEFAULT_KEY_ENV = ""
+#: The old default, still stored in saved workflows. It means "no key".
+LEGACY_KEY_ENV = "KDX_LLM_API_KEY"
 #: Name endings that are never public internet names.
 LOCAL_SUFFIXES = (".localhost", ".local", ".lan", ".internal", ".home.arpa")
 _HOST_NAME = re.compile(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)*")
 _NUMBER = re.compile(r"(0x[0-9a-f]*|[0-9]+)")
-
-
-def _listed(name: str) -> set[str]:
-    return {part.strip() for part in env(name).split(",") if part.strip()}
-
-
-def allowed_hosts() -> set[str]:
-    return {host.lower() for host in _listed("KDX_ALLOWED_HOSTS")}
-
-
-def allowed_key_envs() -> set[str]:
-    return _listed("KDX_ALLOWED_KEY_ENVS") | {DEFAULT_KEY_ENV}
 
 
 def _is_local(host: str) -> bool:
@@ -70,10 +61,10 @@ def _split(url: str):
 def check_url(url: str) -> None:
     """Raise ``ValueError`` unless this server may be contacted."""
     _scheme, host, _port = _split(url)
-    if host not in allowed_hosts() and not _is_local(host):
+    if not _is_local(host) and host not in allowed_hosts():
         raise ValueError(
-            f"KDX LLM: the server '{host}' is not on your local network. If you trust it, start ComfyUI with the "
-            f"environment variable KDX_ALLOWED_HOSTS={host} (several: separated by commas)."
+            f"KDX LLM: the server '{host}' is not on your local network. If you trust it, add it to \"allowed_hosts\" "
+            f'in {settings_path()}, for example {{"allowed_hosts": ["{host}"]}}.'
         )
 
 
@@ -84,24 +75,25 @@ def origin(url: str) -> str:
     return f"{scheme}://[{host}]:{port}" if ":" in host else f"{scheme}://{host}:{port}"
 
 
-def check_key_env(name: str) -> str:
-    """The environment variable a key may be read from (empty = the default one)."""
-    name = (name or "").strip() or DEFAULT_KEY_ENV
-    if name not in allowed_key_envs():
-        raise ValueError(
-            f"KDX LLM: api_key_env '{name}' is not allowed. Use KDX_LLM_API_KEY, a saved key (🔑 save key on the "
-            "Client node), or start ComfyUI with the variable's name in KDX_ALLOWED_KEY_ENVS."
-        )
-    return name
+def check_key_ref(name: str) -> str:
+    """``key:<name>``, or an empty string for "no key". Anything else is refused."""
+    name = (name or "").strip()
+    if name in ("", LEGACY_KEY_ENV):
+        return ""
+    if name.startswith("key:"):
+        return name
+    raise ValueError(
+        f"KDX LLM: api_key_env '{name}' is not supported: environment variables are no longer read. "
+        "Type the key into api_key and use 🔑 save key on server on the Client node."
+    )
 
 
 def resolve_key(url: str, api_key: str = "", key_env: str = DEFAULT_KEY_ENV) -> str:
-    """The key to send to ``url``: the typed one, a saved one (``key:<name>``) or an allowed variable."""
+    """The key to send to ``url``: the typed one or a saved one (``key:<name>``), else none."""
     from . import key_store
 
     check_url(url)
     if api_key:
         return api_key
-    if (key_env or "").strip().startswith(key_store.PREFIX):
-        return key_store.resolve(key_env, url)
-    return env(check_key_env(key_env))
+    ref = check_key_ref(key_env)
+    return key_store.resolve(ref, url) if ref else ""

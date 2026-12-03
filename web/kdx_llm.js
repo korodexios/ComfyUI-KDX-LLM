@@ -1,7 +1,7 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { ComfyWidgets } from "../../scripts/widgets.js";
-import { ensureTheme, showPicker, toast } from "./kdx_llm/theme.mjs?v=0.10.7";
+import { ensureTheme, showPicker, toast } from "./kdx_llm/theme.mjs?v=0.11.0";
 
 // ── Node colours by role (LiteGraph's built-in palette values) ──────
 // Applied only to freshly created nodes; a colour the user picked is kept,
@@ -334,7 +334,7 @@ app.registerExtension({
         const config = () => ({
             url: getWidget(node, "base_url")?.value || "http://127.0.0.1:8080",
             api_key: getWidget(node, "api_key")?.value || "",
-            api_key_env: getWidget(node, "api_key_env")?.value || "KDX_LLM_API_KEY",
+            api_key_env: getWidget(node, "api_key_env")?.value || "",
             timeout: Number(getWidget(node, "timeout")?.value || 30),
             provider: getWidget(node, "provider")?.value || "auto",
         });

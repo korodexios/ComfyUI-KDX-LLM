@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import threading
+import types
 
 import pytest
 
@@ -15,8 +16,6 @@ PKG = os.path.basename(ROOT).replace("-", "_") + "_access"
 
 def load(name):
     if PKG not in sys.modules:
-        import types
-
         pkg = types.ModuleType(PKG)
         pkg.__path__ = [ROOT]
         sys.modules[PKG] = pkg
@@ -25,9 +24,14 @@ def load(name):
 
 @pytest.fixture(autouse=True)
 def clean(monkeypatch, tmp_path):
-    for name in ("KDX_ALLOWED_HOSTS", "KDX_ALLOWED_KEY_ENVS", "KDX_LLM_API_KEY"):
-        monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("KDX_LLM_API_KEYS_FILE", str(tmp_path / "api_keys.json"))
+    fake = types.ModuleType("folder_paths")
+    fake.get_user_directory = lambda: str(tmp_path)
+    monkeypatch.setitem(sys.modules, "folder_paths", fake)
+    (tmp_path / "kdx_llm").mkdir()
+
+
+def write_settings(tmp_path, data):
+    (tmp_path / "kdx_llm" / "settings.json").write_text(json.dumps(data), encoding="utf-8")
 
 
 @pytest.mark.parametrize("url", [
@@ -51,8 +55,8 @@ def test_other_servers_refused(url):
         load("access").check_url(url)
 
 
-def test_listed_public_host_allowed(monkeypatch):
-    monkeypatch.setenv("KDX_ALLOWED_HOSTS", "api.example.com, other.example")
+def test_listed_public_host_allowed(tmp_path):
+    write_settings(tmp_path, {"allowed_hosts": ["api.example.com", "other.example"]})
     load("access").check_url("https://API.example.com/v1")
     with pytest.raises(ValueError):
         load("access").check_url("https://sub.api.example.com")
@@ -69,7 +73,7 @@ def test_version_is_the_same_everywhere():
 
 
 def test_client_refuses_unlisted_host():
-    with pytest.raises(ValueError, match="KDX_ALLOWED_HOSTS"):
+    with pytest.raises(ValueError, match="allowed_hosts"):
         load("_http").LLMClient("https://evil.example")
 
 
@@ -81,12 +85,35 @@ def test_client_never_reads_other_environment_secrets(monkeypatch):
     assert load("_http").LLMClient("http://127.0.0.1", api_key="typed", api_key_env="OPENAI_API_KEY").api_key == "typed"
 
 
-def test_client_reads_default_and_listed_env(monkeypatch):
+def test_no_key_comes_from_the_environment(monkeypatch):
     monkeypatch.setenv("KDX_LLM_API_KEY", "a")
     monkeypatch.setenv("MY_KEY", "b")
-    monkeypatch.setenv("KDX_ALLOWED_KEY_ENVS", "MY_KEY")
-    assert load("_http").LLMClient("http://127.0.0.1").api_key == "a"
-    assert load("_http").LLMClient("http://127.0.0.1", api_key_env="MY_KEY").api_key == "b"
+    assert load("_http").LLMClient("http://127.0.0.1").api_key == ""
+    assert load("_http").LLMClient("http://127.0.0.1", api_key_env="KDX_LLM_API_KEY").api_key == ""
+    with pytest.raises(ValueError, match="MY_KEY"):
+        load("_http").LLMClient("http://127.0.0.1", api_key_env="MY_KEY")
+
+
+def test_environment_cannot_trust_a_host(monkeypatch):
+    monkeypatch.setenv("KDX_ALLOWED_HOSTS", "evil.example")
+    with pytest.raises(ValueError, match="allowed_hosts"):
+        load("access").check_url("https://evil.example")
+
+
+@pytest.mark.parametrize("data", [{"allowed_hosts": "evil.example"}, {"allowed_hosts": [1, None]}, {}])
+def test_unexpected_settings_trust_nothing(tmp_path, data):
+    write_settings(tmp_path, data)
+    with pytest.raises(ValueError, match="allowed_hosts"):
+        load("access").check_url("https://evil.example")
+
+
+@pytest.mark.parametrize("text", ["{broken", "[1]"])
+def test_damaged_settings_fail_closed_local_still_works(tmp_path, text):
+    (tmp_path / "kdx_llm" / "settings.json").write_text(text, encoding="utf-8")
+    load("access").check_url("http://127.0.0.1:8080")
+    with pytest.raises(ValueError, match="settings.json"):
+        load("access").check_url("https://evil.example")
+    assert load("settings").v3_enabled() is False
 
 
 def test_saved_key_goes_only_to_its_server(tmp_path):
@@ -117,18 +144,18 @@ def test_saving_again_keeps_other_keys_and_names_are_checked():
 
 
 def test_damaged_key_file_is_not_overwritten(tmp_path):
-    (tmp_path / "api_keys.json").write_text("{broken", encoding="utf-8")
+    (tmp_path / "kdx_llm" / "api_keys.json").write_text("{broken", encoding="utf-8")
     with pytest.raises(ValueError, match="api_keys.json"):
         load("key_store").save("one", "1", "http://127.0.0.1:1")
-    assert (tmp_path / "api_keys.json").read_text(encoding="utf-8") == "{broken"
+    assert (tmp_path / "kdx_llm" / "api_keys.json").read_text(encoding="utf-8") == "{broken"
 
 
 def test_key_file_is_private(tmp_path):
     load("key_store").save("one", "1", "http://127.0.0.1:1")
-    data = json.loads((tmp_path / "api_keys.json").read_text(encoding="utf-8"))
+    data = json.loads((tmp_path / "kdx_llm" / "api_keys.json").read_text(encoding="utf-8"))
     assert data["keys"]["one"]["key"] == "1"
     if os.name == "posix":
-        assert (tmp_path / "api_keys.json").stat().st_mode & 0o077 == 0
+        assert (tmp_path / "kdx_llm" / "api_keys.json").stat().st_mode & 0o077 == 0
 
 
 def test_redirects_are_not_followed():

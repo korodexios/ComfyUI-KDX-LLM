@@ -119,5 +119,5 @@ In V3 mode, the equivalent is `fingerprint_inputs` (same `build_fingerprint_key`
 ## Security
 
 `LLMClient` calls `access.resolve_key()`, so every request is checked: which server
-(`KDX_ALLOWED_HOSTS`) and which key (`KDX_ALLOWED_KEY_ENVS`, `key_store.py`).
+(`allowed_hosts`, `settings.py`) and which saved key (`key_store.py`).
 See [Security](11-files-and-security.md#security).

@@ -62,7 +62,7 @@ KNOWN_PROVIDERS = {
 
 ```python
 class LLMClient:
-    def __init__(self, base_url, *, api_key="", api_key_env="KDX_LLM_API_KEY",
+    def __init__(self, base_url, *, api_key="", api_key_env="",
                  timeout=300, max_retries=2, provider="auto"):
         ...
         self.provider = provider  # stored
@@ -110,5 +110,5 @@ The router's load/unload endpoints are used directly. No `/v1/models` or
 ## Security Note
 
 Provider override is a **convenience for known servers**. It does not bypass
-the `KDX_ALLOWED_HOSTS` host whitelist. The checks in `access.py` (see
+the `allowed_hosts` list. The checks in `access.py` (see
 [Security](11-files-and-security.md#security)) still apply regardless of provider.

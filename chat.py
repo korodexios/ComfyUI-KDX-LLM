@@ -221,7 +221,7 @@ class KDX_LLM_Chat:
         base_url = c.get("url", self.FALLBACK_URL)
         model = c.get("model", "")
         api_key = c.get("api_key", "")
-        api_key_env = c.get("api_key_env", "KDX_LLM_API_KEY")
+        api_key_env = c.get("api_key_env", "")
         timeout = c.get("timeout", 300)
         max_retries = c.get("max_retries", 2)
         context_length = c.get("context_length", 4096)

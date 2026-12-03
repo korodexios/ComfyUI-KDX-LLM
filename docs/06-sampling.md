@@ -36,7 +36,7 @@ Effective:      {temperature: 1.0, top_p: 0.9, top_k: 50, repetition_penalty: 1.
 **File:** `model_profile_node.py`, `sampling_store.py`
 
 Profiles are persistent per-model sampling presets stored in a JSON file
-(`model_profiles.json` next to the pack, or `KDX_LLM_PROFILES_FILE` env var).
+(`model_profiles.json` next to the pack).
 
 ### Structure
 

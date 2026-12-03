@@ -88,7 +88,7 @@ class LLMClient:
         api_key: str = "",
         timeout: int = 300,
         max_retries: int = 2,
-        api_key_env: str = "KDX_LLM_API_KEY",
+        api_key_env: str = "",
         provider: str = "auto",
     ):
         if requests is None:

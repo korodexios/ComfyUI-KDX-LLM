@@ -1,6 +1,6 @@
 """Persistent named system prompts — one text file per prompt.
 
-Folder: ``<ComfyUI user dir>/kdx_llm/system_prompts/`` (or ``$KDX_LLM_PROMPTS_DIR``).
+Folder: ``<ComfyUI user dir>/kdx_llm/system_prompts/``.
 
 * ``<name>.md`` (or ``<name>.txt``) holds the prompt text exactly as written. Any text and any
   characters are allowed; nothing is parsed, so a prompt cannot break the store or other prompts.
@@ -9,8 +9,8 @@ Folder: ``<ComfyUI user dir>/kdx_llm/system_prompts/`` (or ``$KDX_LLM_PROMPTS_DI
   descriptions are lost; the prompts keep working.
 * Files are read on every access, so prompts added or edited in a text editor are used at once.
 
-Migration: the older single-file store ``system_prompts.json`` (next to the folder, or
-``$KDX_LLM_PROMPTS_FILE``) is split into files on first use and renamed to
+Migration: the older single-file store ``system_prompts.json`` (next to the folder) is
+split into files on first use and renamed to
 ``system_prompts.json.migrated``. Existing files with the same name are never overwritten.
 """
 
@@ -19,8 +19,6 @@ import logging
 import os
 import re
 import threading
-
-from .kdx_core.env import env as read_env
 
 FILE_NAME = "system_prompts.json"  # legacy single-file store (migrated)
 DIR_NAME = "system_prompts"
@@ -46,19 +44,10 @@ def _user_base():
 
 def legacy_path():
     """The old ``system_prompts.json`` (only read for migration)."""
-    env = read_env("KDX_LLM_PROMPTS_FILE")
-    if env:
-        return os.path.expanduser(env)
     return os.path.join(_user_base(), FILE_NAME)
 
 
 def store_dir():
-    env = read_env("KDX_LLM_PROMPTS_DIR")
-    if env:
-        return os.path.expanduser(env)
-    if read_env("KDX_LLM_PROMPTS_FILE"):
-        # tests / tools that point at a file: keep the folder next to it
-        return os.path.splitext(legacy_path())[0]
     return os.path.join(_user_base(), DIR_NAME)
 
 

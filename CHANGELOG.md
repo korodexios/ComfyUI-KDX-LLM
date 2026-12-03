@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.11.0 - 2026-12-03
+
+### Breaking changes
+KDX LLM no longer reads any environment variable.
+- **Trusted servers outside your network** (`KDX_ALLOWED_HOSTS`): list them in
+  `ComfyUI/user/kdx_llm/settings.json`, for example `{"allowed_hosts": ["api.example.com"]}`.
+- **API keys** (`KDX_LLM_API_KEY`, `KDX_ALLOWED_KEY_ENVS`): type the key into `api_key` and use
+  **save key on server**. Old workflows that name `KDX_LLM_API_KEY` still load and send no key; another
+  variable name in `api_key_env` is now an error.
+- **File locations** (`KDX_LLM_*_FILE`, `KDX_LLM_PROMPTS_DIR`): all files live in `user/kdx_llm/`. If you used
+  one of these, move your file there.
+- **V3** (`KDX_LLM_V3=1`): `"v3": true` in the settings file.
+- `KDX_LLM_TOKENIZER` is removed; the default is `heuristic`.
+
 ## 0.10.7 - 2026-12-01
 
 ### Security

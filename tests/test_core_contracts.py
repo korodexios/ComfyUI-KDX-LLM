@@ -11,6 +11,9 @@ import sys
 import types
 import unittest
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fake_comfy import use_user_directory  # noqa: E402
+
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PKG = "kdx_core_contract_test"
 
@@ -513,16 +516,12 @@ class TestProfileDropdownValidation(unittest.TestCase):
 class TestModelProfileSelection(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
-        self._old = os.environ.get("KDX_LLM_PROFILES_FILE")
-        os.environ["KDX_LLM_PROFILES_FILE"] = os.path.join(self._tmp.name, "profiles.json")
+        self._restore = use_user_directory(self._tmp.name)
         sampling_store_mod.save_profile("aaa-qwen", {"non_thinking": {"sampling": {"temperature": 0.1}}})
         sampling_store_mod.save_profile("llama-3", {"non_thinking": {"sampling": {"temperature": 0.9}}})
 
     def tearDown(self):
-        if self._old is None:
-            os.environ.pop("KDX_LLM_PROFILES_FILE", None)
-        else:
-            os.environ["KDX_LLM_PROFILES_FILE"] = self._old
+        self._restore()
         self._tmp.cleanup()
 
     def test_default_none_uses_clients_model_profile(self):
@@ -587,24 +586,18 @@ class TestServerRoutesHardening(unittest.TestCase):
     def setUpClass(cls):
         cls.routes = _load_server_routes()
 
-    def test_default_key_env_allowed(self):
-        self.assertEqual(self.routes._resolve_key_env(""), "KDX_LLM_API_KEY")
-        self.assertEqual(self.routes._resolve_key_env("KDX_LLM_API_KEY"), "KDX_LLM_API_KEY")
+    def test_no_key_by_default(self):
+        self.assertEqual(self.routes._resolve_key_env(""), "")
 
     def test_arbitrary_key_env_rejected(self):
         with self.assertRaises(ValueError):
             self.routes._resolve_key_env("OPENAI_API_KEY")
 
-    def test_allowlisted_key_env_accepted(self):
-        old = os.environ.get("KDX_ALLOWED_KEY_ENVS")
-        os.environ["KDX_ALLOWED_KEY_ENVS"] = "MY_LLM_KEY, OTHER"
-        try:
-            self.assertEqual(self.routes._resolve_key_env("MY_LLM_KEY"), "MY_LLM_KEY")
-        finally:
-            if old is None:
-                os.environ.pop("KDX_ALLOWED_KEY_ENVS", None)
-            else:
-                os.environ["KDX_ALLOWED_KEY_ENVS"] = old
+    def test_only_saved_keys_are_accepted(self):
+        self.assertEqual(self.routes._resolve_key_env("key:home"), "key:home")
+        self.assertEqual(self.routes._resolve_key_env("KDX_LLM_API_KEY"), "")
+        with self.assertRaises(ValueError):
+            self.routes._resolve_key_env("MY_LLM_KEY")
 
     def test_blocking_calls_run_off_event_loop(self):
         import threading
@@ -784,19 +777,15 @@ class TestCorruptStoreBackup(unittest.TestCase):
 
     def test_saving_profile_keeps_copy_of_broken_file(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = os.path.join(tmp, "profiles.json")
+            restore = use_user_directory(tmp)
+            path = sampling_store_mod.store_path()
             with open(path, "w", encoding="utf-8") as f:
                 f.write('{"models": {"keep-me": {}},}')
-            old = os.environ.get("KDX_LLM_PROFILES_FILE")
-            os.environ["KDX_LLM_PROFILES_FILE"] = path
             try:
                 self.assertTrue(sampling_store_mod.save_profile("new", {}))
             finally:
-                if old is None:
-                    os.environ.pop("KDX_LLM_PROFILES_FILE", None)
-                else:
-                    os.environ["KDX_LLM_PROFILES_FILE"] = old
-            backups = [n for n in os.listdir(tmp) if ".corrupt-" in n]
+                restore()
+            backups = [n for n in os.listdir(os.path.dirname(path)) if ".corrupt-" in n]
             self.assertEqual(len(backups), 1)
 
 # ── Prompt Template / JSON Output Format / JSON Fields ─────────────────

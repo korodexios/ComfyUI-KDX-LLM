@@ -73,12 +73,10 @@ def main():
     args = ap.parse_args()
 
     tmp = tempfile.mkdtemp(prefix="kdx_live_")
-    for env, fname in (
-        ("KDX_LLM_PROFILES_FILE", "profiles.json"), ("KDX_LLM_PROMPTS_FILE", "prompts.json"),
-        ("KDX_LLM_USER_PROMPTS_FILE", "user_prompts.json"), ("KDX_LLM_SESSIONS_FILE", "sessions.json"),
-        ("KDX_LLM_PRESETS_FILE", "presets.json"),
-    ):
-        os.environ[env] = os.path.join(tmp, fname)
+    os.makedirs(os.path.join(tmp, "kdx_llm"), exist_ok=True)
+    fake = types.ModuleType("folder_paths")
+    fake.get_user_directory = lambda: tmp
+    sys.modules["folder_paths"] = fake
 
     m = load_pack()
     r = Runner()

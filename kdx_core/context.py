@@ -6,7 +6,6 @@ the user selects tiktoken/auto, it uses cl100k_base as a better approximation.
 
 from typing import Any, Dict, List
 
-from .env import env
 
 
 IMAGE_TOKEN_ESTIMATE = 85
@@ -16,7 +15,7 @@ _TIKTOKEN_UNAVAILABLE = False
 
 
 def _tokenizer_mode(tokenizer: Any = None) -> str:
-    mode = str(tokenizer or env("KDX_LLM_TOKENIZER", "heuristic")).strip().lower()
+    mode = str(tokenizer or "heuristic").strip().lower()
     if mode not in ("heuristic", "tiktoken", "auto"):
         return "heuristic"
     return mode

@@ -1,6 +1,6 @@
 """API keys kept on the server, so workflows and images carry only a name (``key:<name>``).
 
-File: ``<ComfyUI user dir>/kdx_llm/api_keys.json`` (or ``$KDX_LLM_API_KEYS_FILE``), readable by its owner only.
+File: ``<ComfyUI user dir>/kdx_llm/api_keys.json``, readable by its owner only.
 Every key belongs to one server (scheme, host and port) and is never sent to another one. No route returns a key.
 """
 
@@ -11,7 +11,6 @@ import tempfile
 import threading
 
 from .access import origin
-from .kdx_core.env import env
 
 FILE_NAME = "api_keys.json"
 PREFIX = "key:"
@@ -20,9 +19,6 @@ _lock = threading.Lock()
 
 
 def store_path() -> str:
-    path = env("KDX_LLM_API_KEYS_FILE")
-    if path:
-        return os.path.expanduser(path)
     try:
         import folder_paths
         return os.path.join(folder_paths.get_user_directory(), "kdx_llm", FILE_NAME)

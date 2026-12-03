@@ -13,6 +13,10 @@ import unittest
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from fake_comfy import use_user_directory  # noqa: E402
+
+
 def load_store():
     pkg = types.ModuleType("kdx_prompt_store_files")
     pkg.__path__ = [BASE]
@@ -24,19 +28,13 @@ def load_store():
 class PromptFilesBase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="kdx_prompts_")
-        self.dir = os.path.join(self.tmp, "system_prompts")
-        self.legacy = os.path.join(self.tmp, "system_prompts.json")
-        self._env = {k: os.environ.get(k) for k in ("KDX_LLM_PROMPTS_DIR", "KDX_LLM_PROMPTS_FILE")}
-        os.environ["KDX_LLM_PROMPTS_DIR"] = self.dir
-        os.environ["KDX_LLM_PROMPTS_FILE"] = self.legacy
+        self._restore = use_user_directory(self.tmp)
+        self.dir = os.path.join(self.tmp, "kdx_llm", "system_prompts")
+        self.legacy = os.path.join(self.tmp, "kdx_llm", "system_prompts.json")
         self.ps = load_store()
 
     def tearDown(self):
-        for k, v in self._env.items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
+        self._restore()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def write(self, name, text):

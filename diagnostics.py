@@ -39,8 +39,8 @@ class KDX_LLM_Diagnostics:
                     "tooltip": "Optional bearer token override.",
                 }),
                 "api_key_env": ("STRING", {
-                    "default": "KDX_LLM_API_KEY",
-                    "tooltip": "Environment variable used when api_key is empty.",
+                    "default": "",
+                    "tooltip": "A saved key (key:<name>), used when api_key is empty.",
                 }),
                 "timeout": ("INT", {
                     "default": 10,
@@ -61,7 +61,7 @@ class KDX_LLM_Diagnostics:
         base_url,
         client=None,
         api_key="",
-        api_key_env="KDX_LLM_API_KEY",
+        api_key_env="",
         timeout=10,
     ):
         if client is not None:
