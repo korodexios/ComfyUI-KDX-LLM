@@ -114,17 +114,6 @@ class TestJsonModeTriState(unittest.TestCase):
         info = json.loads(out[7])
         self.assertFalse(info["json_mode"])
 
-    def test_backward_boolean_false_disables_forced_json_but_still_parses_obvious_json(self):
-        out = self._run(False)
-        self.assertEqual(out[2], '{"ok": true}')
-        info = json.loads(out[7])
-        self.assertFalse(info["json_mode"])
-
-    def test_backward_boolean_true_enables(self):
-        out = self._run(True)
-        self.assertEqual(out[2], '{"ok": true}')
-
-
 class _ExplodingLLM:
     """Transport that fails the test on any construction or call."""
 
@@ -586,18 +575,12 @@ class TestServerRoutesHardening(unittest.TestCase):
     def setUpClass(cls):
         cls.routes = _load_server_routes()
 
-    def test_no_key_by_default(self):
-        self.assertEqual(self.routes._resolve_key_env(""), "")
-
-    def test_arbitrary_key_env_rejected(self):
-        with self.assertRaises(ValueError):
-            self.routes._resolve_key_env("OPENAI_API_KEY")
-
     def test_only_saved_keys_are_accepted(self):
-        self.assertEqual(self.routes._resolve_key_env("key:home"), "key:home")
-        self.assertEqual(self.routes._resolve_key_env("KDX_LLM_API_KEY"), "")
-        with self.assertRaises(ValueError):
-            self.routes._resolve_key_env("MY_LLM_KEY")
+        self.assertEqual(self.routes.check_key_ref(""), "")
+        self.assertEqual(self.routes.check_key_ref("key:home"), "key:home")
+        for name in ("OPENAI_API_KEY", "KDX_LLM_API_KEY"):
+            with self.assertRaises(ValueError):
+                self.routes.check_key_ref(name)
 
     def test_blocking_calls_run_off_event_loop(self):
         import threading

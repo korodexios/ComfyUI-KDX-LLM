@@ -12,7 +12,7 @@ All saved profiles and prompts are stored in ComfyUI's user directory (`ComfyUI/
 | `model_profiles.json` | Per-model sampling profiles |
 | `system_prompts/` | Named system prompts, one `.md`/`.txt` file each (see [System Prompts](09-guide.md#system-prompts)) |
 | `user_prompts.json` | Named user prompts |
-| `quick_sampling_presets.json` | User-defined sampling presets; an old pack-local file is migrated here once |
+| `quick_sampling_presets.json` | User-defined sampling presets |
 | `sessions.json` | Named saved conversation sessions |
 | `api_keys.json` | API keys saved with 🔑 (see [Security](#security)); do not share this file |
 
@@ -42,13 +42,11 @@ Redirects are not followed: enter the server's final URL.
 **API keys.** Two ways, best first:
 
 1. **Saved on the server.** Type the key into `api_key` on the Client node and click **🔑 save key on server**. The
-   field is emptied and `api_key_env` becomes `key:<name>`. The key is kept in `user/kdx_llm/api_keys.json` as plain
+   field is emptied and `saved_key` becomes `key:<name>`. The key is kept in `user/kdx_llm/api_keys.json` as plain
    text (readable only by the ComfyUI user on Linux and macOS) and is only ever sent to the server (scheme, host and
    port) it was saved for. No route returns it. Save the workflow again afterwards: older files and images keep the
    key that was typed.
 2. **Typed into `api_key`.** It works, but it is saved as plain text in the workflow and in every image made with it.
-
-Environment variables are not read. Old workflows that name `KDX_LLM_API_KEY` load and send no key.
 
 ## V3 Compatibility
 

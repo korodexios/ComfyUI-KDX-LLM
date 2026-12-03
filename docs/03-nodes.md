@@ -53,7 +53,7 @@ consumed by the Chat node.
 | `url` | STRING | — | Server base URL (e.g. `http://localhost:8080`) |
 | `model` | STRING | — | Model name (auto-populated from server model list) |
 | `api_key` | STRING | `""` | Bearer token (empty for local servers) |
-| `api_key_env` | STRING | `""` | Saved key `key:<name>`, used if `api_key` is empty |
+| `saved_key` | STRING | `""` | `key:<name>` of a key saved on the server, used if `api_key` is empty |
 | `context_length` | INT | `4096` | Context window size (512–262144) |
 | `timeout` | INT | `300` | HTTP timeout in seconds |
 | `max_retries` | INT | `2` | Retry count on transient failures |
@@ -63,7 +63,7 @@ consumed by the Chat node.
 
 | Name | Type | Description |
 |------|------|-------------|
-| `client` | `KDX_LLM_CLIENT` | Dict: `{url, model, api_key, api_key_env, timeout, max_retries, context_length, provider, profile_key, profile}` |
+| `client` | `KDX_LLM_CLIENT` | Dict: `{url, model, api_key, saved_key, timeout, max_retries, context_length, provider, profile_key, profile}` |
 
 ### Example
 
@@ -363,8 +363,6 @@ user/kdx_llm/system_prompts/
 - Any text is allowed — headings, quotes, braces, backslashes, emoji, many lines. Nothing is parsed.
 - Add or edit a file in any text editor; it is used on the next run. Back up the folder to keep your prompts.
 - Optional one-line descriptions are kept in `.descriptions.json`; if it breaks, only descriptions are lost.
-- An older `system_prompts.json` is split into these files automatically and kept as
-  `system_prompts.json.migrated`.
 
 ### Actions
 

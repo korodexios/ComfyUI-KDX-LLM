@@ -6,7 +6,7 @@ for runs and for the editor's buttons.
 
 * Servers: this machine and the local network; anything else only when listed in ``allowed_hosts``
   of the settings file (``settings.py``).
-* Keys: only a typed one or a saved one. Environment variables are not read.
+* Keys: only a typed one or a saved one.
 * Saved keys (``key:<name>``, see ``key_store``): only to the server they were saved for.
 """
 
@@ -16,9 +16,6 @@ from urllib.parse import urlsplit
 
 from .settings import allowed_hosts, settings_path
 
-DEFAULT_KEY_ENV = ""
-#: The old default, still stored in saved workflows. It means "no key".
-LEGACY_KEY_ENV = "KDX_LLM_API_KEY"
 #: Name endings that are never public internet names.
 LOCAL_SUFFIXES = (".localhost", ".local", ".lan", ".internal", ".home.arpa")
 _HOST_NAME = re.compile(r"[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)*")
@@ -78,22 +75,20 @@ def origin(url: str) -> str:
 def check_key_ref(name: str) -> str:
     """``key:<name>``, or an empty string for "no key". Anything else is refused."""
     name = (name or "").strip()
-    if name in ("", LEGACY_KEY_ENV):
-        return ""
-    if name.startswith("key:"):
+    if not name or name.startswith("key:"):
         return name
     raise ValueError(
-        f"KDX LLM: api_key_env '{name}' is not supported: environment variables are no longer read. "
-        "Type the key into api_key and use 🔑 save key on server on the Client node."
+        f"KDX LLM: saved_key '{name}' is not a saved key (key:<name>). Type the key into api_key and use "
+        "🔑 save key on server on the Client node."
     )
 
 
-def resolve_key(url: str, api_key: str = "", key_env: str = DEFAULT_KEY_ENV) -> str:
+def resolve_key(url: str, api_key: str = "", saved_key: str = "") -> str:
     """The key to send to ``url``: the typed one or a saved one (``key:<name>``), else none."""
     from . import key_store
 
     check_url(url)
     if api_key:
         return api_key
-    ref = check_key_ref(key_env)
+    ref = check_key_ref(saved_key)
     return key_store.resolve(ref, url) if ref else ""

@@ -100,7 +100,7 @@ These are the wire types between nodes in V1 mode:
 
 | Type | Producer | Consumer | Payload |
 |------|----------|----------|---------|
-| `KDX_LLM_CLIENT` | Client | Chat, Diagnostics | `{url, model, api_key, api_key_env, timeout, max_retries, context_length, provider, profile_key, profile}` |
+| `KDX_LLM_CLIENT` | Client | Chat, Diagnostics | `{url, model, api_key, saved_key, timeout, max_retries, context_length, provider, profile_key, profile}` |
 | `KDX_LLM_OPTIONS` | Sampling nodes | Chat | `{options: {temperature, top_p, ...}}` |
 | `KDX_LLM_TOOLS` | Tool | Chat | `{tools: [{type: "function", function: {...}}]}` |
 | `KDX_LLM_MEDIA` | Media Settings | Chat | `{video, audio, video_frame_step, ...}` |

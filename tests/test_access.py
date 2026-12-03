@@ -80,18 +80,18 @@ def test_client_refuses_unlisted_host():
 def test_client_never_reads_other_environment_secrets(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "secret")
     with pytest.raises(ValueError, match="OPENAI_API_KEY"):
-        load("_http").LLMClient("http://127.0.0.1", api_key_env="OPENAI_API_KEY")
+        load("_http").LLMClient("http://127.0.0.1", saved_key="OPENAI_API_KEY")
     # A typed key does not make the name readable either.
-    assert load("_http").LLMClient("http://127.0.0.1", api_key="typed", api_key_env="OPENAI_API_KEY").api_key == "typed"
+    assert load("_http").LLMClient("http://127.0.0.1", api_key="typed", saved_key="OPENAI_API_KEY").api_key == "typed"
 
 
 def test_no_key_comes_from_the_environment(monkeypatch):
     monkeypatch.setenv("KDX_LLM_API_KEY", "a")
     monkeypatch.setenv("MY_KEY", "b")
     assert load("_http").LLMClient("http://127.0.0.1").api_key == ""
-    assert load("_http").LLMClient("http://127.0.0.1", api_key_env="KDX_LLM_API_KEY").api_key == ""
-    with pytest.raises(ValueError, match="MY_KEY"):
-        load("_http").LLMClient("http://127.0.0.1", api_key_env="MY_KEY")
+    for name in ("KDX_LLM_API_KEY", "MY_KEY"):
+        with pytest.raises(ValueError, match=name):
+            load("_http").LLMClient("http://127.0.0.1", saved_key=name)
 
 
 def test_environment_cannot_trust_a_host(monkeypatch):
@@ -120,12 +120,12 @@ def test_saved_key_goes_only_to_its_server(tmp_path):
     keys = load("key_store")
     ref = keys.save("home", "s3cret", "http://127.0.0.1:8080/v1")
     assert ref == "key:home"
-    assert load("_http").LLMClient("http://127.0.0.1:8080", api_key_env=ref).api_key == "s3cret"
+    assert load("_http").LLMClient("http://127.0.0.1:8080", saved_key=ref).api_key == "s3cret"
     for url in ("http://127.0.0.1:9090", "https://127.0.0.1:8080", "http://192.168.1.9:8080"):
         with pytest.raises(ValueError, match="home"):
-            load("_http").LLMClient(url, api_key_env=ref)
+            load("_http").LLMClient(url, saved_key=ref)
     with pytest.raises(ValueError, match="nope"):
-        load("_http").LLMClient("http://127.0.0.1:8080", api_key_env="key:nope")
+        load("_http").LLMClient("http://127.0.0.1:8080", saved_key="key:nope")
 
 
 def test_saving_again_keeps_other_keys_and_names_are_checked():

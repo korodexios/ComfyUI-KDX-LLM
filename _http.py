@@ -88,7 +88,7 @@ class LLMClient:
         api_key: str = "",
         timeout: int = 300,
         max_retries: int = 2,
-        api_key_env: str = "",
+        saved_key: str = "",
         provider: str = "auto",
     ):
         if requests is None:
@@ -98,7 +98,7 @@ class LLMClient:
             )
         self.base_url = normalize_base_url(base_url)
         # Refuses servers and keys this workflow may not use (see access.py).
-        self.api_key = resolve_key(self.base_url, api_key, api_key_env)
+        self.api_key = resolve_key(self.base_url, api_key, saved_key)
         self.timeout = max(1, int(timeout))
         self.max_retries = max(0, int(max_retries))
         self.provider = (provider or "auto").strip().lower()

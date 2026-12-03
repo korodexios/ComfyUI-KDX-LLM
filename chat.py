@@ -209,10 +209,9 @@ class KDX_LLM_Chat:
             thinking_on = True
         else:  # "auto" — use preset default
             thinking_on = preset["thinking"]
-        # json_mode: tri-state with backward compatibility for old boolean widgets.
-        if json_mode is True or json_mode == "on":
+        if json_mode == "on":
             json_on = True
-        elif json_mode is False or json_mode == "off":
+        elif json_mode == "off":
             json_on = False
         else:
             json_on = preset["json_mode"]
@@ -221,13 +220,13 @@ class KDX_LLM_Chat:
         base_url = c.get("url", self.FALLBACK_URL)
         model = c.get("model", "")
         api_key = c.get("api_key", "")
-        api_key_env = c.get("api_key_env", "")
+        saved_key = c.get("saved_key", "")
         timeout = c.get("timeout", 300)
         max_retries = c.get("max_retries", 2)
         context_length = c.get("context_length", 4096)
         provider = c.get("provider", "auto")
 
-        llm = LLMClient(base_url, api_key=api_key, api_key_env=api_key_env, timeout=timeout, max_retries=max_retries, provider=provider)
+        llm = LLMClient(base_url, api_key=api_key, saved_key=saved_key, timeout=timeout, max_retries=max_retries, provider=provider)
 
         effective_provider = provider
         if effective_provider == "auto":

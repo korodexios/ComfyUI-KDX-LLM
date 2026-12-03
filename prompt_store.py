@@ -8,10 +8,6 @@ Folder: ``<ComfyUI user dir>/kdx_llm/system_prompts/``.
 * Optional one-line descriptions live in ``.descriptions.json``. If that file is damaged, only the
   descriptions are lost; the prompts keep working.
 * Files are read on every access, so prompts added or edited in a text editor are used at once.
-
-Migration: the older single-file store ``system_prompts.json`` (next to the folder) is
-split into files on first use and renamed to
-``system_prompts.json.migrated``. Existing files with the same name are never overwritten.
 """
 
 import json
@@ -20,11 +16,9 @@ import os
 import re
 import threading
 
-FILE_NAME = "system_prompts.json"  # legacy single-file store (migrated)
 DIR_NAME = "system_prompts"
 EXTENSIONS = (".md", ".txt")
 DESCRIPTIONS = ".descriptions.json"
-MIGRATED_SUFFIX = ".migrated"
 
 log = logging.getLogger("KDX-LLM")
 _lock = threading.RLock()
@@ -40,11 +34,6 @@ def _user_base():
         return os.path.join(folder_paths.get_user_directory(), "kdx_llm")
     except Exception:
         return os.path.dirname(os.path.abspath(__file__))
-
-
-def legacy_path():
-    """The old ``system_prompts.json`` (only read for migration)."""
-    return os.path.join(_user_base(), FILE_NAME)
 
 
 def store_dir():
@@ -118,57 +107,11 @@ def _write_descriptions(desc):
         log.warning("[KDX LLM] could not write prompt descriptions: %s", e)
 
 
-# ---------------------------------------------------------------------------- migration
-
-
-def migrate():
-    """Split the legacy ``system_prompts.json`` into files. Returns the number of prompts written."""
-    src = legacy_path()
-    if not os.path.isfile(src):
-        return 0
-    with _lock:
-        if not os.path.isfile(src):
-            return 0
-        try:
-            with open(src, "r", encoding="utf-8") as f:
-                data = json.load(f)
-        except (OSError, ValueError) as e:
-            log.warning("[KDX LLM] %s is not readable, not migrated: %s", src, e)
-            return 0
-        prompts = data.get("prompts", data) if isinstance(data, dict) else {}
-        if not isinstance(prompts, dict):
-            prompts = {}
-        existing = _files()
-        desc = _descriptions()
-        written = 0
-        for name, value in prompts.items():
-            fname = safe_name(str(name))
-            if not fname:
-                continue
-            text = value.get("prompt", "") if isinstance(value, dict) else str(value or "")
-            if isinstance(value, dict) and value.get("description") and fname not in desc:
-                desc[fname] = str(value["description"])
-            if fname in existing:
-                continue
-            _write_atomic(os.path.join(store_dir(), fname + ".md"), str(text or ""))
-            written += 1
-        os.makedirs(store_dir(), exist_ok=True)
-        if desc:
-            _write_descriptions(desc)
-        try:
-            os.replace(src, src + MIGRATED_SUFFIX)
-        except OSError as e:
-            log.warning("[KDX LLM] could not rename %s after migration: %s", src, e)
-        log.info("[KDX LLM] migrated %d system prompts from %s to %s", written, src, store_dir())
-        return written
-
-
 # ---------------------------------------------------------------------------- public API (unchanged)
 
 
 def mtime():
     """Changes when a prompt file is added, removed or edited (cache key for the Chat node)."""
-    migrate()
     folder = store_dir()
     stamps = []
     for path in [folder, os.path.join(folder, DESCRIPTIONS), *_files().values()]:
@@ -180,13 +123,11 @@ def mtime():
 
 
 def names():
-    migrate()
     return sorted(_files())
 
 
 def get(name):
     """``{"prompt", "description"}`` or ``{}`` when the profile does not exist."""
-    migrate()
     path = _files().get((name or "").strip())
     if not path:
         return {}
@@ -202,7 +143,6 @@ def save(name, prompt, description=""):
     if not name:
         return False
     with _lock:
-        migrate()
         try:
             current = _files().get(name)
             path = current or os.path.join(store_dir(), name + ".md")
@@ -223,7 +163,6 @@ def save(name, prompt, description=""):
 def delete(name):
     name = (name or "").strip()
     with _lock:
-        migrate()
         if not _files().get(name):
             return False
         try:  # both name.md and name.txt, so a .txt does not reappear after deleting the .md

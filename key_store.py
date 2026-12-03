@@ -40,7 +40,7 @@ def _read() -> dict:
 
 
 def save(name: str, key: str, url: str) -> str:
-    """Keep ``key`` for the server of ``url``; returns the reference for ``api_key_env``."""
+    """Keep ``key`` for the server of ``url``; returns the reference for ``saved_key``."""
     name, key = (name or "").strip(), (key or "").strip()
     if not _NAME.fullmatch(name):
         raise ValueError("KDX LLM: a key name has 1-64 letters, digits, '_' or '-'.")

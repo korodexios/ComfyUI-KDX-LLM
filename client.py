@@ -51,9 +51,9 @@ class KDX_LLM_Client:
                 }),
                 "api_key": ("STRING", {
                     "default": "",
-                    "tooltip": "Saved in the workflow and in images as plain text! Type the key, then click 'save key on server': only its name stays here. Leave empty to use api_key_env.",
+                    "tooltip": "Saved in the workflow and in images as plain text! Type the key, then click 'save key on server': only its name stays here. Leave empty to use saved_key.",
                 }),
-                "api_key_env": ("STRING", {
+                "saved_key": ("STRING", {
                     "default": "",
                     "tooltip": "A key saved on the server (key:<name>), used when api_key is empty. Leave empty if the server needs no key.",
                 }),
@@ -99,7 +99,7 @@ class KDX_LLM_Client:
         model="",
         context_length="4096",
         api_key="",
-        api_key_env="",
+        saved_key="",
         timeout=300,
         max_retries=2,
         provider="auto",
@@ -111,7 +111,7 @@ class KDX_LLM_Client:
             "model": model,
             "context_length": int(context_length),
             "api_key": api_key or "",
-            "api_key_env": (api_key_env or "").strip(),
+            "saved_key": (saved_key or "").strip(),
             "timeout": int(timeout),
             "max_retries": int(max_retries),
             "provider": (provider or "auto").strip().lower(),

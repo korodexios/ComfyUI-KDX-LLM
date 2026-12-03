@@ -112,36 +112,5 @@ class TestPromptFiles(PromptFilesBase):
         self.assertGreater(self.ps.mtime(), m2)
 
 
-class TestMigration(PromptFilesBase):
-    def legacy_json(self, data):
-        with open(self.legacy, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False)
-
-    def test_json_is_split_into_files_once(self):
-        self.legacy_json({"version": 1, "prompts": {
-            "krea2_sfw": {"prompt": 'Line 1\n"quoted" {x}', "description": "SFW writer"},
-            "plain": "string value",
-            "bad/name": {"prompt": "p"},
-        }})
-        self.assertEqual(self.ps.names(), ["bad_name", "krea2_sfw", "plain"])
-        self.assertEqual(self.ps.get("krea2_sfw"), {"prompt": 'Line 1\n"quoted" {x}', "description": "SFW writer"})
-        self.assertFalse(os.path.exists(self.legacy))
-        self.assertTrue(os.path.exists(self.legacy + ".migrated"))
-        self.assertEqual(self.ps.migrate(), 0)
-
-    def test_existing_files_win_over_json(self):
-        self.write("same.md", "edited by hand")
-        self.legacy_json({"prompts": {"same": {"prompt": "old json"}}})
-        self.assertEqual(self.ps.get("same")["prompt"], "edited by hand")
-
-    def test_corrupt_json_is_left_alone(self):
-        with open(self.legacy, "w", encoding="utf-8") as f:
-            f.write("{ broken")
-        self.assertEqual(self.ps.names(), [])
-        self.assertTrue(os.path.exists(self.legacy))
-        self.assertTrue(self.ps.save("new", "works"))
-        self.assertEqual(self.ps.names(), ["new"])
-
-
 if __name__ == "__main__":
     unittest.main()

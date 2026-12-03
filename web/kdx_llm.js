@@ -1,7 +1,7 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { ComfyWidgets } from "../../scripts/widgets.js";
-import { ensureTheme, showPicker, toast } from "./kdx_llm/theme.mjs?v=0.11.0";
+import { ensureTheme, showPicker, toast } from "./kdx_llm/theme.mjs?v=0.11.1";
 
 // ── Node colours by role (LiteGraph's built-in palette values) ──────
 // Applied only to freshly created nodes; a colour the user picked is kept,
@@ -15,7 +15,7 @@ const ROLE_COLORS = {
 };
 const NODE_ROLES = {
     KDX_LLM_Client: "connection", KDX_LLM_Model_Profile: "connection", KDX_LLM_Diagnostics: "connection",
-    KDX_LLM_Simple_Sampling: "settings", KDX_LLM_Options_Values: "settings", KDX_LLM_Advanced_Sampling: "settings",
+    KDX_LLM_Simple_Sampling: "settings", KDX_LLM_Advanced_Sampling: "settings",
     KDX_LLM_Quick_Presets: "settings", KDX_LLM_Media_Settings: "settings", KDX_LLM_Tool: "settings",
     KDX_LLM_System_Prompt: "prompt", KDX_LLM_User_Prompt: "prompt", KDX_LLM_Prompt_Template: "prompt",
     KDX_LLM_JSON_Output_Format: "prompt",
@@ -334,7 +334,7 @@ app.registerExtension({
         const config = () => ({
             url: getWidget(node, "base_url")?.value || "http://127.0.0.1:8080",
             api_key: getWidget(node, "api_key")?.value || "",
-            api_key_env: getWidget(node, "api_key_env")?.value || "",
+            saved_key: getWidget(node, "saved_key")?.value || "",
             timeout: Number(getWidget(node, "timeout")?.value || 30),
             provider: getWidget(node, "provider")?.value || "auto",
         });
@@ -369,11 +369,11 @@ app.registerExtension({
         // The key typed into api_key moves to the server; the workflow keeps only "key:<name>".
         node.addWidget("button", "🔑 save key on server", "", async () => {
             const keyWidget = getWidget(node, "api_key");
-            const envWidget = getWidget(node, "api_key_env");
+            const savedWidget = getWidget(node, "saved_key");
             const apiKey = keyWidget?.value?.trim();
-            if (!apiKey || !envWidget) { toast("Type the key into api_key first.", false); return; }
+            if (!apiKey || !savedWidget) { toast("Type the key into api_key first.", false); return; }
             const url = config().url;
-            const current = String(envWidget.value || "");
+            const current = String(savedWidget.value || "");
             const name = window.prompt(`Name for this key (it will only be sent to ${url}):`,
                 current.startsWith("key:") ? current.slice(4) : "my_server");
             if (!name) return;
@@ -385,7 +385,7 @@ app.registerExtension({
                 });
                 const data = await res.json();
                 if (data.status !== "ok") { toast(data.error || "The key was not saved.", false); return; }
-                envWidget.value = data.ref;
+                savedWidget.value = data.ref;
                 keyWidget.value = "";
                 node.setDirtyCanvas(true, true);
                 toast(`Key saved on the server as ${data.ref}. Save the workflow again.`);

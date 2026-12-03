@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.1 - 2026-12-03
+
+### Breaking changes
+Old names and one-time migrations are removed; nothing old is kept working.
+- The Client and Diagnostics input `api_key_env` is now `saved_key` (`key:<name>` or empty). Re-add these nodes in
+  saved workflows, or check their values.
+- Removed the node alias `KDX_LLM_Options_Values` (use **LLM Sampling (Simple)**).
+- Removed: reading the old `system_prompts.json` and pack-local presets file, the old GET routes
+  `/kdx_llm/models` and `/kdx_llm/running`, and boolean values of Chat's `json_mode`.
+
 ## 0.11.0 - 2026-12-03
 
 ### Breaking changes

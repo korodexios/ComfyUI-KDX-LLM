@@ -8,7 +8,7 @@ Security:
 - localhost/private/link-local targets are allowed by default
 - public hosts must be listed in "allowed_hosts" of the settings file
 - request API keys are accepted only in POST bodies, never query strings
-- ``api_key_env`` from a request may only be a saved key (``key:<name>``);
+- ``saved_key`` from a request may only be a saved key (``key:<name>``);
   no environment variable is ever read.
 - blocking HTTP calls run in a worker thread so they never stall ComfyUI's
   aiohttp event loop (UI, websocket, queue)
@@ -25,7 +25,7 @@ from aiohttp import web
 from server import PromptServer
 
 from ._http import LLMClient, normalize_base_url
-from .access import DEFAULT_KEY_ENV, check_key_ref, check_url
+from .access import check_key_ref, check_url
 from . import key_store
 from . import prompt_store
 from . import user_prompt_store
@@ -40,11 +40,6 @@ def _resolve_url(url: str) -> str:
     normalized = normalize_base_url(url)
     check_url(normalized)
     return normalized
-
-
-def _resolve_key_env(name: str) -> str:
-    """A saved key (``key:<name>``) or nothing."""
-    return check_key_ref(name)
 
 
 async def _run_blocking(func, *args, **kwargs):
@@ -70,13 +65,13 @@ def _error_message(exc: Exception) -> str:
 def _client_from_body(body: dict) -> LLMClient:
     url = _resolve_url(_body_value(body, "url", "http://127.0.0.1:8080"))
     api_key = _body_value(body, "api_key", "")
-    api_key_env = _resolve_key_env(_body_value(body, "api_key_env", DEFAULT_KEY_ENV))
+    saved_key = check_key_ref(_body_value(body, "saved_key", ""))
     provider = _body_value(body, "provider", "auto") or "auto"
 
     return LLMClient(
         url,
         api_key=api_key,
-        api_key_env=api_key_env,
+        saved_key=saved_key,
         timeout=int(body.get("timeout", 30) or 30),
         max_retries=0,
         provider=provider,
@@ -139,28 +134,6 @@ def setup_routes():
                 "error": _error_message(exc),
             }, status=400)
 
-    # Backward-compatible GET endpoint for older installed web code.
-    @routes.get("/kdx_llm/models")
-    async def get_models_legacy(request):
-        try:
-            body = {
-                "url": request.query.get("url", "http://127.0.0.1:8080"),
-            }
-            client = _client_from_body(body)
-            models = await _run_blocking(client.get_models_raw)
-            server = await _run_blocking(client.detect_server_type)
-            return web.json_response({
-                "status": "ok",
-                "models": _model_rows(models),
-                "server": server,
-            })
-        except Exception as exc:
-            return web.json_response({
-                "status": "error",
-                "models": [],
-                "error": _error_message(exc),
-            }, status=400)
-
     @routes.post("/kdx_llm/running")
     async def get_running(request):
         try:
@@ -181,26 +154,6 @@ def setup_routes():
         except Exception as exc:
             return web.json_response({
                 "status": "error",
-                "running": [],
-                "error": str(exc),
-            }, status=400)
-
-    @routes.get("/kdx_llm/running")
-    async def get_running_legacy(request):
-        try:
-            client = _client_from_body({
-                "url": request.query.get("url", "http://127.0.0.1:8080"),
-            })
-            models = await _run_blocking(client.get_models_raw)
-            running = [
-                model.get("id", "")
-                for model in models
-                if (model.get("status") or {}).get("value")
-                in {"loaded", "loading", "sleeping"}
-            ]
-            return web.json_response({"running": running})
-        except Exception as exc:
-            return web.json_response({
                 "running": [],
                 "error": str(exc),
             }, status=400)

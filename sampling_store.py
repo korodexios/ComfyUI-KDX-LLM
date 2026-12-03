@@ -60,12 +60,6 @@ def _write(models):
         return False
 
 
-def _mode(value):
-    """Deprecated — delegates to kdx_core.profile_resolver._normalize_mode."""
-    from .kdx_core.profile_resolver import _normalize_mode
-    return _normalize_mode(value)
-
-
 def normalize(profile):
     """Normalize a profile. Delegates to kdx_core (single source of truth)."""
     return normalize_profile(profile)

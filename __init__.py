@@ -5,9 +5,9 @@ import os
 _VERSION_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")
 try:
     with open(_VERSION_FILE, "r", encoding="utf-8") as _version_file:
-        VERSION = _version_file.read().strip() or "0.11.0"
+        VERSION = _version_file.read().strip() or "0.11.1"
 except OSError:
-    VERSION = "0.11.0"
+    VERSION = "0.11.1"
 __version__ = VERSION
 
 from .client import (

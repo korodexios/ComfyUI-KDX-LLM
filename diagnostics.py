@@ -38,7 +38,7 @@ class KDX_LLM_Diagnostics:
                     "default": "",
                     "tooltip": "Optional bearer token override.",
                 }),
-                "api_key_env": ("STRING", {
+                "saved_key": ("STRING", {
                     "default": "",
                     "tooltip": "A saved key (key:<name>), used when api_key is empty.",
                 }),
@@ -61,13 +61,13 @@ class KDX_LLM_Diagnostics:
         base_url,
         client=None,
         api_key="",
-        api_key_env="",
+        saved_key="",
         timeout=10,
     ):
         if client is not None:
             base_url = client.get("url", base_url)
             api_key = client.get("api_key", api_key)
-            api_key_env = client.get("api_key_env", api_key_env)
+            saved_key = client.get("saved_key", saved_key)
             timeout = client.get("timeout", timeout)
             provider = client.get("provider", "auto")
         else:
@@ -77,7 +77,7 @@ class KDX_LLM_Diagnostics:
             llm = LLMClient(
                 base_url,
                 api_key=api_key,
-                api_key_env=api_key_env,
+                saved_key=saved_key,
                 timeout=timeout,
                 max_retries=0,
                 provider=provider,

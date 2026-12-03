@@ -119,21 +119,3 @@ def delete_preset(name):
         return False
     del data[name]
     return _save(data)
-
-
-def _migrate_legacy_pack_file():
-    """Copy old pack-local presets into the user directory once."""
-    if _PRESET_FILE == _PACK_FILE or not os.path.exists(_PACK_FILE):
-        return
-    if os.path.exists(_PRESET_FILE):
-        return
-    try:
-        with open(_PACK_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, dict):
-            _save(data)
-    except (OSError, ValueError):
-        pass
-
-
-_migrate_legacy_pack_file()

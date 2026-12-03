@@ -62,7 +62,7 @@ KNOWN_PROVIDERS = {
 
 ```python
 class LLMClient:
-    def __init__(self, base_url, *, api_key="", api_key_env="",
+    def __init__(self, base_url, *, api_key="", saved_key="",
                  timeout=300, max_retries=2, provider="auto"):
         ...
         self.provider = provider  # stored

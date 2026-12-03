@@ -102,10 +102,6 @@ class KDX_LLM_Simple_Sampling:
         return ({"options": opts},)
 
 
-# ── Keep the legacy name as an alias ─────────────────────────────────
-KDX_LLM_Options_Values = KDX_LLM_Simple_Sampling
-
-
 class KDX_LLM_Advanced_Sampling:
     """Advanced / provider-specific sampling parameters with enable switches.
 
@@ -214,12 +210,9 @@ class KDX_LLM_Advanced_Sampling:
 NODE_CLASS_MAPPINGS = {
     "KDX_LLM_Simple_Sampling": KDX_LLM_Simple_Sampling,
     "KDX_LLM_Advanced_Sampling": KDX_LLM_Advanced_Sampling,
-    # Legacy alias
-    "KDX_LLM_Options_Values": KDX_LLM_Simple_Sampling,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
     "KDX_LLM_Simple_Sampling": "🎚️ KDX • LLM Sampling (Simple)",
     "KDX_LLM_Advanced_Sampling": "🔬 KDX • LLM Sampling (Advanced)",
-    "KDX_LLM_Options_Values": "🎚️ KDX • LLM Sampling (Simple)",
 }

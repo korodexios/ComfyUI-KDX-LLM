@@ -229,7 +229,7 @@ def _build_session_node():
     return KDX_LLM_Session_V3
 
 
-_GENERIC_SKIP = {"KDX_LLM_Chat", "KDX_LLM_Session", "KDX_LLM_Options_Values"}
+_GENERIC_SKIP = {"KDX_LLM_Chat", "KDX_LLM_Session"}
 _NOT_IDEMPOTENT = {
     "KDX_LLM_Client",
     "KDX_LLM_Diagnostics",
