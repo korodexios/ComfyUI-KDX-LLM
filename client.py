@@ -47,7 +47,7 @@ class KDX_LLM_Client:
                 }),
                 "context_length": (CONTEXT_OPTIONS, {
                     "default": "4096",
-                    "tooltip": "Context window size in tokens. Sent as n_ctx in the request payload.",
+                    "tooltip": "Context window size in tokens. Sent as n_ctx, except to generic or unrecognised (plain OpenAI-style) servers.",
                 }),
                 "api_key": ("STRING", {
                     "default": "",

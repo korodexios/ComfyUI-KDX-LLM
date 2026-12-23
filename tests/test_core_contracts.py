@@ -270,6 +270,21 @@ class TestRequestBuilder(unittest.TestCase):
         )
         self.assertEqual(payload["n_ctx"], 4096)
 
+    def test_client_context_not_sent_to_plain_openai_servers(self):
+        for provider in ("generic", "unknown"):  # chosen by hand / detection recognised nothing
+            args = dict(model="m", messages=[], stream=False, thinking_on=False, context_length=4096, provider=provider)
+            self.assertNotIn("n_ctx", rb.build_chat_payload(**args)[0])
+            explicit, _ = rb.build_chat_payload(**args, sampling_override={"n_ctx": 8192})
+            self.assertEqual(explicit["n_ctx"], 8192)
+
+    def test_reasoning_does_not_change_the_profile(self):
+        profile = {"thinking": {"sampling": {}, "request": {"chat_template_kwargs": {"custom": 1}}}}
+        first, _ = rb.build_chat_payload("m", [], False, True, profile=profile, reasoning_mode="high")
+        self.assertEqual(first["chat_template_kwargs"],
+                         {"custom": 1, "reasoning_effort": "high", "enable_thinking": True})
+        second, _ = rb.build_chat_payload("m", [], False, True, profile=profile)
+        self.assertEqual(second["chat_template_kwargs"], {"custom": 1})
+
     def test_qwen_i_prefix_for_llama_cpp(self):
         payload, _ = rb.build_chat_payload(
             model="Qwen3.5-7B",
@@ -381,6 +396,27 @@ class TestSSEParser(unittest.TestCase):
             acc.feed_bytes(raw[i:i + 3])
         resp = acc.build_response()
         self.assertEqual(resp["choices"][0]["message"]["content"], "slovenská")
+
+    @staticmethod
+    def _stream(*payloads):
+        acc = sse.SSEAccumulator()
+        for p in payloads:
+            acc.feed_bytes(b"data: " + json.dumps(p).encode() + b"\n\n")
+        return acc
+
+    def test_reasoning_field_names(self):
+        for delta in ({"reasoning": "why"}, {"reasoning_content": "why"},
+                      {"reasoning": "why", "reasoning_content": "why"}):
+            acc = self._stream({"choices": [{"delta": delta}]}, {"choices": [{"delta": {"content": "42"}}]})
+            self.assertEqual(acc.reasoning, "why", delta)
+            message = acc.build_response()["choices"][0]["message"]
+            self.assertEqual((message["content"], message["reasoning_content"]), ("42", "why"))
+
+    def test_null_error_is_not_an_error(self):
+        acc = self._stream({"error": None, "choices": [{"delta": {"content": "ok"}}]})
+        self.assertEqual(acc.build_response()["choices"][0]["message"]["content"], "ok")
+        with self.assertRaisesRegex(RuntimeError, "boom"):
+            self._stream({"error": {"message": "boom"}})
 
 
 class TestContextTrimming(unittest.TestCase):

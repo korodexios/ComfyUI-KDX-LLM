@@ -262,6 +262,8 @@ Later sources override earlier ones for the same parameter.
 
 The Client node sets the default context window: 512 → 262144 tokens, sent as `n_ctx`. An explicit `n_ctx` from a model profile, Advanced Sampling node, sampling JSON, or `extra_request_json` overrides the Client default.
 
+The Client default is not sent when `provider` is `generic` or `auto` recognised no known server: strict OpenAI-style APIs reject unknown parameters. An explicit `n_ctx` is always sent.
+
 The Chat node also has optional `max_prompt_tokens`. It trims oldest non-system history before sending the request. `0` disables trimming. System prompt and the current user message are preserved.
 
 Token counting modes:

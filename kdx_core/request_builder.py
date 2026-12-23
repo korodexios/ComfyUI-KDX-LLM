@@ -17,6 +17,10 @@ from typing import Any, Dict, Optional, Tuple
 
 CONTROL_REQUEST_KEYS = {"qwen_i_prefix"}
 
+# Plain OpenAI-style servers (chosen by hand, or nothing recognised by detection): strict APIs reject
+# parameters they do not know, so the Client's context_length is not sent as n_ctx.
+PLAIN_PROVIDERS = {"generic", "unknown"}
+
 
 def _is_llama_provider(provider: str) -> bool:
     provider = (provider or "").strip().lower()
@@ -71,10 +75,10 @@ def build_chat_payload(
         extra_request_json: parsed raw JSON dict (already validated). Last word.
         reasoning_mode: "" / "auto" / "low" / ... / "custom".
         reasoning_custom: custom reasoning value (used when mode == "custom").
-        context_length: context window (n_ctx). Default 4096.
+        context_length: context window (n_ctx). Default 4096. Not sent to PLAIN_PROVIDERS.
         json_mode: force JSON object response.
         tools: KDX_LLM_TOOLS dict {"tools": [...]} (NOT a bare list).
-        provider: explicit/auto provider name, used for Qwen i-prefix gating.
+        provider: explicit/auto provider name, used for n_ctx and Qwen i-prefix gating.
         send_thinking_flag: always send ``chat_template_kwargs.enable_thinking``
             (set when the user forced thinking on/off or picked a reasoning
             preset). Without it the flag is only sent together with a
@@ -119,7 +123,8 @@ def build_chat_payload(
         ctx = int(context_length or 0)
     except (TypeError, ValueError):
         ctx = 0
-    if ctx > 0 and "n_ctx" not in payload:
+    plain = (provider or "").strip().lower() in PLAIN_PROVIDERS
+    if ctx > 0 and "n_ctx" not in payload and not plain:
         payload["n_ctx"] = ctx
 
     # JSON mode — applied AFTER request_sampling so a profile response_format
@@ -160,9 +165,9 @@ def build_chat_payload(
         reasoning_val = prof.get("request", {}).get("reasoning", "") if isinstance(prof, dict) else ""
 
     if reasoning_val and reasoning_val != "auto":
+        # A copy: this dict belongs to the saved profile, which later runs use again.
         chat_kwargs = payload.get("chat_template_kwargs")
-        if not isinstance(chat_kwargs, dict):
-            chat_kwargs = {}
+        chat_kwargs = dict(chat_kwargs) if isinstance(chat_kwargs, dict) else {}
         # Qwen i-prefix convention: non-thinking Qwen models served through
         # llama.cpp often expect an "i" prefix (e.g. "ilow"). Do not apply this
         # globally to vLLM/Ollama/OpenAI-style providers. A profile request key

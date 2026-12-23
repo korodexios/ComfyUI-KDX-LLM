@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.2 - 2026-12-23
+
+### Fixed
+- Streaming: the reasoning of servers that send it as `reasoning` (Ollama, newer vLLM) reaches the `thinking`
+  output; before, only `reasoning_content` was read.
+- `reasoning_mode` no longer sticks to a saved profile with its own `chat_template_kwargs`: turning it off works
+  without restarting ComfyUI.
+- An answer cut off inside `<think>` goes to `thinking`; before, the whole reasoning became the `response`.
+- Streaming: `"error": null` in a chunk no longer fails the run.
+- The Client's `context_length` is not sent as `n_ctx` to `generic` or unrecognised servers, because strict
+  OpenAI-style APIs may refuse it. An `n_ctx` from a profile, sampling node or request JSON is still sent.
+
 ## 0.11.1 - 2026-12-03
 
 ### Breaking changes

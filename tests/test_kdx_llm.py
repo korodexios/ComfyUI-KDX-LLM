@@ -156,6 +156,15 @@ class TestThinkingExtraction(unittest.TestCase):
         self.assertNotIn("A.", clean)
         self.assertNotIn("B.", clean)
 
+    def test_thinking_cut_by_the_token_limit(self):
+        self.assertEqual(postprocess.extract_thinking("<think>still reas"), ("", "still reas"))
+        self.assertEqual(postprocess.extract_thinking("<think>a</think>\n<think>b"), ("", "a\n\nb"))
+
+    def test_tag_named_in_the_answer_is_kept(self):
+        text = "Use the <think> tag."
+        self.assertEqual(postprocess.extract_thinking(text), (text, ""))
+        self.assertEqual(postprocess.extract_thinking("<think>a</think>" + text), (text, "a"))
+
     def test_empty(self):
         clean, thinking = postprocess.extract_thinking("")
         self.assertEqual(clean, "")

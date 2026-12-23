@@ -8,7 +8,7 @@ Handles:
 - UTF-8 incremental decoding (codepoints split across TCP chunks)
 - data: / event: / comment lines
 - tool_calls delta reconstruction (by index)
-- reasoning_content delta accumulation
+- reasoning_content / reasoning delta accumulation
 - usage / timings / model / finish_reason
 - [DONE] sentinel
 """
@@ -109,8 +109,9 @@ class SSEAccumulator:
             self._timings.update(payload["timings"])
 
         # Error event
-        if event == "error" or "error" in payload:
-            err = payload.get("error", {})
+        # (some servers put "error": null into every normal chunk)
+        if event == "error" or payload.get("error"):
+            err = payload.get("error") or payload
             raise RuntimeError(
                 f"SSE error: {err.get('message', str(err)) if isinstance(err, dict) else err}"
             )
@@ -137,8 +138,11 @@ class SSEAccumulator:
             if "content" in delta and delta["content"]:
                 self._content += delta["content"]
 
-            if "reasoning_content" in delta and delta["reasoning_content"]:
-                self._reasoning += delta["reasoning_content"]
+            # llama.cpp / DeepSeek send reasoning_content, Ollama / newer vLLM / OpenRouter reasoning
+            # (a server that sends both repeats the same text).
+            reasoning = delta.get("reasoning_content") or delta.get("reasoning")
+            if isinstance(reasoning, str):
+                self._reasoning += reasoning
 
             # Tool calls delta
             tool_calls_delta = delta.get("tool_calls")

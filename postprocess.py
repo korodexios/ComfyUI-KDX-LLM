@@ -16,12 +16,20 @@ _FENCE_RE = re.compile(
 
 
 def extract_thinking(text: str):
-    """Split visible answer and inline <think>/<thinking> content."""
+    """Split visible answer and inline <think>/<thinking> content.
+
+    A block that opens where the answer should start and is never closed was cut off (token limit):
+    all of it is thinking. An unclosed tag later in the answer is just text about the tag.
+    """
     text = text or ""
 
     matches = _THINK_RE.findall(text)
     if matches:
         answer = _THINK_RE.sub("", text).strip()
+        cut = _OPEN_RE.match(answer)
+        if cut:
+            matches.append(answer[cut.end():])
+            answer = ""
         thinking = "\n\n".join(match.strip() for match in matches)
         return answer, thinking
 
@@ -33,6 +41,10 @@ def extract_thinking(text: str):
         thinking = _OPEN_RE.sub("", text[:closing.start()]).strip()
         answer = text[closing.end():].strip()
         return answer, thinking
+
+    cut = _OPEN_RE.match(text.strip())
+    if cut:
+        return "", text.strip()[cut.end():].strip()
 
     return text.strip(), ""
 
