@@ -6,7 +6,11 @@ detected at runtime.
 """
 
 import json
+import queue
+import socket
+import threading
 import time
+import weakref
 
 try:
     import requests
@@ -17,6 +21,7 @@ from .access import resolve_key
 
 
 _DETECT_TTL = 60.0
+_DETECT_RETRY = 3.0  # a server that did not answer: it may be starting right now
 _detect_cache = {}
 
 
@@ -27,6 +32,31 @@ def _check_interrupt():
     except ImportError:
         return
     mm.throw_exception_if_processing_interrupted()
+
+
+def _tracking_session():
+    """``(session, connections)``: a requests session that remembers its open connections, so that a request waiting
+    for a slow server can be ended from outside (requests has no way to do that)."""
+    connections = weakref.WeakSet()
+
+    class Adapter(requests.adapters.HTTPAdapter):
+        def init_poolmanager(self, *args, **kwargs):
+            super().init_poolmanager(*args, **kwargs)
+            manager = self.poolmanager
+            tracked = {}
+            for scheme, pool in manager.pool_classes_by_scheme.items():
+                class Connection(pool.ConnectionCls):
+                    def connect(self):
+                        super().connect()
+                        connections.add(self)
+
+                tracked[scheme] = type(pool.__name__, (pool,), {"ConnectionCls": Connection})
+            manager.pool_classes_by_scheme = tracked
+
+    session = requests.Session()
+    session.mount("http://", Adapter())
+    session.mount("https://", Adapter())
+    return session, connections
 
 
 def _raise_for_status(r):
@@ -102,7 +132,7 @@ class LLMClient:
         self.timeout = max(1, int(timeout))
         self.max_retries = max(0, int(max_retries))
         self.provider = (provider or "auto").strip().lower()
-        self._session = requests.Session()
+        self._session, self._connections = _tracking_session()
         # An allowed server must not be able to send the request on to another one.
         self._session.max_redirects = 0
 
@@ -130,6 +160,50 @@ class LLMClient:
             timeout=timeout,
             stream=stream,
         )
+
+    def _abort(self):
+        """End the running request: the server sees the closed connection and can stop generating."""
+        for connection in list(self._connections):
+            sock = getattr(connection, "sock", None)
+            if sock is None:
+                continue
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def _watched(self, work):
+        """Yield what ``work()`` yields. The waiting happens in a thread, so Cancel works at any time, also before
+        the server has sent the first token."""
+        results = queue.Queue()
+
+        def run():
+            try:
+                for item in work():
+                    results.put(("item", item))
+                results.put(("end", None))
+            except BaseException as exc:  # raised again in the caller's thread
+                results.put(("error", exc))
+
+        threading.Thread(target=run, name="KDX-LLM request", daemon=True).start()
+        finished = False
+        try:
+            while True:
+                _check_interrupt()
+                try:
+                    kind, value = results.get(timeout=0.1)
+                except queue.Empty:
+                    continue
+                if kind == "item":
+                    yield value
+                    continue
+                finished = True
+                if kind == "error":
+                    raise value
+                return
+        finally:
+            if not finished:
+                self._abort()
 
     # ── Chat ───────────────────────────────────────────────────────────
 
@@ -163,24 +237,33 @@ class LLMClient:
                 last_exc = exc
 
             if attempt < self.max_retries:
-                time.sleep(min(1.5 * (attempt + 1), 8.0))
+                again = time.time() + min(1.5 * (attempt + 1), 8.0)
+                while time.time() < again:
+                    _check_interrupt()
+                    time.sleep(0.1)
 
         raise ConnectionError(
             f"KDX LLM: request failed after {self.max_retries + 1} attempts: {last_exc}"
         )
 
     def _chat_single(self, url, payload):
-        r = self._session.post(
-            url,
-            json=payload,
-            headers=self._headers(),
-            timeout=self.timeout,
-        )
-        try:
-            _raise_for_status(r)
-            return r.json()
-        finally:
-            r.close()
+        def work():
+            r = self._session.post(
+                url,
+                json=payload,
+                headers=self._headers(),
+                timeout=self.timeout,
+            )
+            try:
+                _raise_for_status(r)
+                yield r.json()
+            finally:
+                r.close()
+
+        answer = None
+        for answer in self._watched(work):
+            pass
+        return answer
 
     def _chat_stream(self, url, payload, on_progress=None):
         payload = dict(payload)
@@ -195,20 +278,25 @@ class LLMClient:
 
         from .kdx_core.sse_parser import SSEAccumulator
 
-        r = self._session.post(
-            url,
-            json=payload,
-            headers=self._headers(),
-            timeout=self.timeout,
-            stream=True,
-        )
+        def work():
+            r = self._session.post(
+                url,
+                json=payload,
+                headers=self._headers(),
+                timeout=self.timeout,
+                stream=True,
+            )
+            try:
+                _raise_for_status(r)
+                yield from r.iter_content(chunk_size=4096, decode_unicode=False)
+            finally:
+                r.close()
 
         accumulator = SSEAccumulator(check_interrupt=_check_interrupt)
 
+        chunks = self._watched(work)
         try:
-            _raise_for_status(r)
-            for raw_chunk in r.iter_content(chunk_size=4096, decode_unicode=False):
-                _check_interrupt()
+            for raw_chunk in chunks:
                 if not raw_chunk:
                     continue
                 done = accumulator.feed_bytes(raw_chunk)
@@ -219,10 +307,8 @@ class LLMClient:
                         pass
                 if done:
                     break
-        except requests.exceptions.RequestException:
-            raise
         finally:
-            r.close()
+            chunks.close()
 
         return accumulator.build_response()
 
@@ -289,14 +375,14 @@ class LLMClient:
             return dict(KNOWN_PROVIDERS[self.provider])
 
         cached = _detect_cache.get(self.base_url)
-        if cached and time.time() - cached[0] < _DETECT_TTL:
+        if cached and time.time() < cached[0]:
             return cached[1]
 
         try:
             models = self.get_models_raw()
         except Exception:
             info = _server_info("unknown")
-            _detect_cache[self.base_url] = (time.time(), info)
+            _detect_cache[self.base_url] = (time.time() + _DETECT_RETRY, info)
             return info
 
         owned_values = {
@@ -328,7 +414,7 @@ class LLMClient:
         else:
             info = _server_info("unknown", next(iter(owned_values), ""))
 
-        _detect_cache[self.base_url] = (time.time(), info)
+        _detect_cache[self.base_url] = (time.time() + _DETECT_TTL, info)
         return info
 
     # ── Optional lifecycle operations ─────────────────────────────────

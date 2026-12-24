@@ -216,9 +216,8 @@ def _build_session_node():
             )
 
         @classmethod
-        def fingerprint_inputs(cls, **kwargs) -> float:
-            # Save/load mutate hidden on-disk session state; keep this node live.
-            return float("nan")
+        def fingerprint_inputs(cls, **kwargs) -> str:
+            return _V1Session.IS_CHANGED(**kwargs)
 
         @classmethod
         def execute(cls, **kwargs) -> "io.NodeOutput":

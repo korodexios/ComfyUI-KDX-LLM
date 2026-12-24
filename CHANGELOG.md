@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.1 - 2026-12-24
+
+### Fixed
+- **Cancel** works at any time, also while the server has not sent anything yet (a long prompt, a model still loading) and
+  without streaming. The connection is closed, so the server can stop too.
+- A server that did not answer is asked again after 3 seconds; before, it stayed "unknown" for a minute after you had
+  started it.
+- The **Session** node no longer makes everything behind it run again on every Run. It runs when its inputs change, and
+  with *load* when the saved conversation has changed.
+
 ## 0.12.0 - 2026-12-24
 
 ### Changed

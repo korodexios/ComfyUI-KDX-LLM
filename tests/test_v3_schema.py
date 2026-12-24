@@ -85,6 +85,9 @@ def main():
     assert "KDX_LLM_Session" in classes, "V3 Session node missing"
     cls, schema = classes["KDX_LLM_Chat"]
     session_cls, session_schema = classes["KDX_LLM_Session"]
+    same = [session_cls.fingerprint_inputs(action="passthrough", session=None, session_name="") for _ in range(2)]
+    assert same[0] == same[1], "Session must not make everything behind it run on every Run"
+    assert session_cls.fingerprint_inputs(action="load", session_name="kdx_missing") != same[0]
 
     print("node_id          =", schema.node_id)
     print("display_name     =", schema.display_name)

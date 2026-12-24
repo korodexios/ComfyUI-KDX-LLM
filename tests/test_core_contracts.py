@@ -457,6 +457,20 @@ class TestQuickPresetsStore(unittest.TestCase):
 
 
 class TestSessionPersistence(unittest.TestCase):
+    def test_runs_again_only_when_something_changed(self):
+        node, store, name = session_node.KDX_LLM_Session, session_node.session_store, "kdx_test_changed"
+        for action in ("new", "passthrough", "reset", "import_json", "save"):
+            self.assertEqual(node.IS_CHANGED(action=action, session=None), node.IS_CHANGED(action=action))
+        try:
+            missing = node.IS_CHANGED(action="load", session_name=name)
+            store.save(name, KDXLLMSession(session_id="a").add_exchange("hello", "hi").to_dict())
+            first = node.IS_CHANGED(action="load", session_name=name)
+            self.assertEqual(first, node.IS_CHANGED(action="load", session_name=f" {name} "))
+            store.save(name, KDXLLMSession(session_id="a").add_exchange("hello", "hey").to_dict())
+            self.assertEqual(len({missing, first, node.IS_CHANGED(action="load", session_name=name)}), 3)
+        finally:
+            store.delete(name)
+
     def test_save_and_load_named_session(self):
         name = "kdx_test_session"
         session_node_module = session_node

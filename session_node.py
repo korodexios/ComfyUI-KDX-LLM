@@ -17,6 +17,7 @@ Outputs:
 - turn_count    (INT)    — number of completed user/assistant turns
 """
 
+import hashlib
 import json
 from .kdx_core.session import KDXLLMSession
 from .session import new_session_id
@@ -94,9 +95,13 @@ class KDX_LLM_Session:
         }
 
     @classmethod
-    def IS_CHANGED(cls, **kwargs):
-        # Save/load mutate hidden on-disk session state; keep this node live.
-        return float("nan")
+    def IS_CHANGED(cls, action="new", session_name="", **_kwargs):
+        # Only "load" depends on something that is not an input: the saved conversation. Everything else runs again
+        # when its inputs change; running it every time would call the LLM behind it again for the same prompt.
+        if action != "load":
+            return ""
+        saved = session_store.get((session_name or "").strip())
+        return hashlib.sha256(json.dumps(saved, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
     def execute(
         self,
