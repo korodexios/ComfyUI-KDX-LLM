@@ -1,5 +1,5 @@
 {
-  "last_node_id": 7,
+  "last_node_id": 8,
   "last_link_id": 7,
   "nodes": [
     {
@@ -135,7 +135,7 @@
       ],
       "size": [
         430,
-        820
+        620
       ],
       "flags": {},
       "order": 3,
@@ -444,6 +444,30 @@
       },
       "widgets_values": [],
       "title": "negative_prompt"
+    },
+    {
+      "id": 8,
+      "type": "MarkdownNote",
+      "title": "Read me",
+      "pos": [
+        40,
+        -162
+      ],
+      "size": [
+        820,
+        152
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "## KDX LLM 2 - rewrite prompt as JSON fields\n\nThe model improves your image prompt and answers in fixed fields, so each part has its own output.\n\n1. Write your idea into `text_1` of **Prompt Template**.\n2. **JSON Output Format** lists the fields the answer must have, one per line: `name: what belongs there`.\n3. **JSON Fields** splits the answer. Connect its outputs to the positive and negative prompt of your image workflow."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
     }
   ],
   "links": [

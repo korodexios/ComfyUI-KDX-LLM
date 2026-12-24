@@ -1,5 +1,5 @@
 {
-  "last_node_id": 4,
+  "last_node_id": 5,
   "last_link_id": 3,
   "nodes": [
     {
@@ -89,7 +89,7 @@
       ],
       "size": [
         430,
-        820
+        620
       ],
       "flags": {},
       "order": 2,
@@ -258,6 +258,30 @@
       },
       "widgets_values": [],
       "title": "description"
+    },
+    {
+      "id": 5,
+      "type": "MarkdownNote",
+      "title": "Read me",
+      "pos": [
+        40,
+        -194
+      ],
+      "size": [
+        820,
+        184
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "## KDX LLM 4 - describe an image (vision model)\n\nTurns a picture into a prompt.\n\n1. The server must run a model that can see (for llama.cpp also with its `mmproj` file).\n2. Choose a picture in **Load Image** and Run.\n\nIf the answer has nothing to do with the picture, the model on the server cannot see images."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
     }
   ],
   "links": [

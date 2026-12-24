@@ -30,7 +30,8 @@ Diagnostics), **purple** = settings (Sampling, Presets, Media, Tool), **green** 
 **cyan** = Chat / Session, **pale blue** = working with the answer (JSON Extract/Fields, Formatter, Stats).
 Colours you set yourself are kept.
 
-The Chat node shows the answer inside the node — live while it streams. Less common options
+The Chat node can show the answer inside the node, live while it streams: right-click the node > **Show info in the node**, or **Settings > KDX > Show info inside the nodes** for all nodes.
+Less common options
 (streaming, media mode, history limits, JSON sampling, load/unload) are behind the **🔧 advanced** toggle.
 
 All nodes are in the `KDX/LLM` category. 14 nodes total.

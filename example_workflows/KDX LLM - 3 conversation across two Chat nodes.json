@@ -1,5 +1,5 @@
 {
-  "last_node_id": 4,
+  "last_node_id": 5,
   "last_link_id": 4,
   "nodes": [
     {
@@ -51,7 +51,7 @@
       ],
       "size": [
         430,
-        820
+        620
       ],
       "flags": {},
       "order": 1,
@@ -203,7 +203,7 @@
       ],
       "size": [
         430,
-        820
+        620
       ],
       "flags": {},
       "order": 2,
@@ -373,6 +373,30 @@
       },
       "widgets_values": [],
       "title": "expanded prompt"
+    },
+    {
+      "id": 5,
+      "type": "MarkdownNote",
+      "title": "Read me",
+      "pos": [
+        40,
+        -162
+      ],
+      "size": [
+        820,
+        152
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "## KDX LLM 3 - conversation across two Chat nodes\n\nThe second Chat node knows what the first one asked and answered, because `session` goes from one to the other.\n\n- Change the second question and Run: only the second node asks again\n- Add more Chat nodes the same way for a longer conversation"
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
     }
   ],
   "links": [

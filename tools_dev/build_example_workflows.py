@@ -132,6 +132,13 @@ class Workflow:
         src["outputs"][src_slot]["links"].append(link_id)
         self.links.append([link_id, src_id, src_slot, dst_id, slot, typ])
 
+    def note(self, text, height):
+        """A note above the other nodes."""
+        self.nodes.append({
+            "id": len(self.nodes) + 1, "type": "MarkdownNote", "title": "Read me", "pos": [40, -height - 10],
+            "size": [820, height], "flags": {}, "order": len(self.nodes), "mode": 0, "inputs": [], "outputs": [],
+            "properties": {}, "widgets_values": [text], "color": "#432", "bgcolor": "#653"})
+
     def to_json(self):
         nodes = []
         for node in self.nodes:
@@ -158,7 +165,7 @@ PREVIEW = {"core_inputs": [("source", "*")], "core_outputs": [], "core_widgets":
 def simple_chat(c):
     wf = Workflow(c)
     client = wf.node("KDX_LLM_Client", (40, 60), (360, 400))
-    chat = wf.node("KDX_LLM_Chat", (440, 60), (430, 820), {"thinking": "off",
+    chat = wf.node("KDX_LLM_Chat", (440, 60), (430, 620), {"thinking": "off",
         "prompt": "Write a short, vivid image prompt about a lighthouse in a storm.",
         "system_prompt": "You are a helpful assistant. Answer briefly.",
     })
@@ -179,7 +186,7 @@ def prompt_rewrite_json(c):
         "fields": "rewritten_prompt: the improved, detailed image prompt\nnegative_prompt: things the image should avoid",
         "system_prompt": "You are an expert prompt writer for image generation models.",
     })
-    chat = wf.node("KDX_LLM_Chat", (440, 60), (430, 820), {"thinking": "off", "prompt": "", "json_mode": "on"})
+    chat = wf.node("KDX_LLM_Chat", (440, 60), (430, 620), {"thinking": "off", "prompt": "", "json_mode": "on"})
     fields = wf.node("KDX_LLM_JSON_Fields", (920, 60), (340, 320))
     show_prompt = wf.node("PreviewAny", (1310, 60), (380, 220), title="rewritten_prompt", **PREVIEW)
     show_negative = wf.node("PreviewAny", (1310, 320), (380, 220), title="negative_prompt", **PREVIEW)
@@ -196,10 +203,10 @@ def prompt_rewrite_json(c):
 def conversation(c):
     wf = Workflow(c)
     client = wf.node("KDX_LLM_Client", (40, 60), (360, 400))
-    first = wf.node("KDX_LLM_Chat", (440, 60), (430, 820), {"thinking": "off",
+    first = wf.node("KDX_LLM_Chat", (440, 60), (430, 620), {"thinking": "off",
         "prompt": "Give me three short ideas for a fantasy book cover.",
     }, title="Chat 1 — ideas")
-    second = wf.node("KDX_LLM_Chat", (920, 60), (430, 820), {"thinking": "off",
+    second = wf.node("KDX_LLM_Chat", (920, 60), (430, 620), {"thinking": "off",
         "prompt": "Expand idea number 2 into a detailed image prompt.",
         "reset_session": False,
     }, title="Chat 2 — continues the conversation")
@@ -218,7 +225,7 @@ def describe_image(c):
         "LoadImage", (40, 500), (360, 420),
         core_inputs=[], core_outputs=[("IMAGE", "IMAGE"), ("MASK", "MASK")], core_widgets=["example.png", "image"],
     )
-    chat = wf.node("KDX_LLM_Chat", (440, 60), (430, 820), {"thinking": "off",
+    chat = wf.node("KDX_LLM_Chat", (440, 60), (430, 620), {"thinking": "off",
         "prompt": "Describe this image in one detailed paragraph, suitable as an image-generation prompt.",
     })
     wf.link(client, "client", chat, "client")
@@ -227,6 +234,49 @@ def describe_image(c):
     wf.link(chat, "response", show, "source")
     return wf
 
+
+#: The “Read me” note of every example.
+NOTES = {
+    "KDX LLM - 1 simple chat": (
+        "## KDX LLM 1 - simple chat\n"
+        "\n"
+        "Ask a local language model and read the answer.\n"
+        "\n"
+        "1. Start your server (llama.cpp, LM Studio, Ollama, vLLM …) and put its address into **KDX LLM "
+        "Client**.\n"
+        "2. Choose the model there; empty = the one the server has loaded.\n"
+        "3. Write the question in **KDX LLM Chat** and Run. The answer is in the output `response`.\n"
+        "\n"
+        "To see the answer inside the node while it is written: right-click the node > **Show info in the "
+        "node**.", 184),
+    "KDX LLM - 2 rewrite prompt as JSON fields": (
+        "## KDX LLM 2 - rewrite prompt as JSON fields\n"
+        "\n"
+        "The model improves your image prompt and answers in fixed fields, so each part has its own output.\n"
+        "\n"
+        "1. Write your idea into `text_1` of **Prompt Template**.\n"
+        "2. **JSON Output Format** lists the fields the answer must have, one per line: `name: what belongs "
+        "there`.\n"
+        "3. **JSON Fields** splits the answer. Connect its outputs to the positive and negative prompt of "
+        "your image workflow.", 152),
+    "KDX LLM - 3 conversation across two Chat nodes": (
+        "## KDX LLM 3 - conversation across two Chat nodes\n"
+        "\n"
+        "The second Chat node knows what the first one asked and answered, because `session` goes from one "
+        "to the other.\n"
+        "\n"
+        "- Change the second question and Run: only the second node asks again\n"
+        "- Add more Chat nodes the same way for a longer conversation", 152),
+    "KDX LLM - 4 describe an image (vision model)": (
+        "## KDX LLM 4 - describe an image (vision model)\n"
+        "\n"
+        "Turns a picture into a prompt.\n"
+        "\n"
+        "1. The server must run a model that can see (for llama.cpp also with its `mmproj` file).\n"
+        "2. Choose a picture in **Load Image** and Run.\n"
+        "\n"
+        "If the answer has nothing to do with the picture, the model on the server cannot see images.", 184),
+}
 
 EXAMPLES = {
     "KDX LLM - 1 simple chat": simple_chat,
@@ -242,8 +292,10 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     for name, build in EXAMPLES.items():
         path = os.path.join(out_dir, name + ".json")
+        wf = build(classes)
+        wf.note(*NOTES[name])
         with open(path, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(build(classes).to_json(), f, ensure_ascii=False, indent=2)
+            json.dump(wf.to_json(), f, ensure_ascii=False, indent=2)
             f.write("\n")
         print("wrote", os.path.relpath(path, ROOT))
 

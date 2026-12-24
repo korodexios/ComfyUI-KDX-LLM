@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0 - 2026-12-24
+
+### Changed
+- The Chat node is smaller: the **answer inside the node is hidden** until you switch it on. For one node: right-click >
+  *Show info in the node*. For all: *Settings > KDX > Show info inside the nodes*. The outputs are unchanged.
+
+### Added
+- The example workflows have a note that explains them.
+
 ## 0.11.2 - 2026-12-23
 
 ### Fixed

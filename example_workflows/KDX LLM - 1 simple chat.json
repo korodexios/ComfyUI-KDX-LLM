@@ -1,5 +1,5 @@
 {
-  "last_node_id": 3,
+  "last_node_id": 4,
   "last_link_id": 2,
   "nodes": [
     {
@@ -50,7 +50,7 @@
       ],
       "size": [
         430,
-        820
+        620
       ],
       "flags": {},
       "order": 1,
@@ -219,6 +219,30 @@
       },
       "widgets_values": [],
       "title": "answer"
+    },
+    {
+      "id": 4,
+      "type": "MarkdownNote",
+      "title": "Read me",
+      "pos": [
+        40,
+        -194
+      ],
+      "size": [
+        820,
+        184
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "## KDX LLM 1 - simple chat\n\nAsk a local language model and read the answer.\n\n1. Start your server (llama.cpp, LM Studio, Ollama, vLLM …) and put its address into **KDX LLM Client**.\n2. Choose the model there; empty = the one the server has loaded.\n3. Write the question in **KDX LLM Chat** and Run. The answer is in the output `response`.\n\nTo see the answer inside the node while it is written: right-click the node > **Show info in the node**."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
     }
   ],
   "links": [

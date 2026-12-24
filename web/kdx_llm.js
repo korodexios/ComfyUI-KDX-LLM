@@ -1,7 +1,8 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { ComfyWidgets } from "../../scripts/widgets.js";
-import { ensureTheme, showPicker, toast } from "./kdx_llm/theme.mjs?v=0.11.2";
+import { ensureTheme, showPicker, toast } from "./kdx_llm/theme.mjs?v=0.12.0";
+import { addInfoMenu, followInfoSetting, setupInfo } from "./kdx_llm/infobox.mjs?v=0.12.0";
 
 // ── Node colours by role (LiteGraph's built-in palette values) ──────
 // Applied only to freshly created nodes; a colour the user picked is kept,
@@ -202,6 +203,9 @@ function updateDropdownFromAPI(widget, endpoint) {
 // ── Chat: answer shown inside the node (live while streaming) ───────
 const ANSWER_WIDGET = "answer";
 const ANSWER_MIN_HEIGHT = 150;
+
+// Hidden until it is switched on (right-click the node, or Settings > KDX for all nodes).
+const answerOf = (node) => getWidget(node, ANSWER_WIDGET);
 
 function addAnswerWidget(node) {
     if (getWidget(node, ANSWER_WIDGET)) return;
@@ -422,6 +426,7 @@ app.registerExtension({
     name: "KDX.LLMUX",
     beforeRegisterNodeDef(nodeType, nodeData) {
         if (nodeData.name === "KDX_LLM_Chat") {
+            addInfoMenu(nodeType);
             const origConfigure = nodeType.prototype.configure;
             nodeType.prototype.configure = function(info) {
                 const result = origConfigure?.apply(this, arguments);
@@ -440,7 +445,9 @@ app.registerExtension({
     },
     loadedGraphNode(node) {
         sanitizeChatNode(node);
+        if (node.comfyClass === "KDX_LLM_Chat") setupInfo(node, answerOf);
     },
+    setup() { followInfoSetting(); },
     afterConfigureGraph(missingNodeTypes, app) {
         sanitizeGraphChatNodes(app);
     },
@@ -512,6 +519,7 @@ app.registerExtension({
             }
 
             addAnswerWidget(node);
+            setupInfo(node, answerOf);
             if (node.size) {
                 node.size[0] = Math.max(360, Math.min(node.size[0], 430));
                 // Fit the answer box on new nodes; a saved workflow restores its own size afterwards.
