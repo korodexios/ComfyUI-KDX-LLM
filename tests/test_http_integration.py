@@ -170,6 +170,19 @@ class TestHttpIntegration(unittest.TestCase):
         finally:
             self.http_mod._check_interrupt = original
 
+    def test_own_cancel_leaves_the_one_of_comfyui_alone(self):
+        def never():
+            raise AssertionError("took ComfyUI's Cancel")
+
+        original = self.http_mod._check_interrupt
+        self.http_mod._check_interrupt = never
+        try:
+            client = self.http_mod.LLMClient(self.base_url, provider="generic", check_interrupt=lambda: None)
+            for stream in (True, False):
+                client.chat({"model": "test-model", "messages": [], "stream": stream})
+        finally:
+            self.http_mod._check_interrupt = original
+
     def test_errors_and_later_requests_after_a_cancel(self):
         client = self.http_mod.LLMClient(self.base_url, provider="generic", max_retries=0)
         client._abort()  # nothing is open

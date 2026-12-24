@@ -24,6 +24,15 @@ templates; KDX LLM can rewrite it before it reaches the sampler.
 - Use Chat's `task_prompt` for fixed instructions around the prompt (for example a prompt-enhancer template);
   it is added only while the LLM runs.
 
+### KDX Sweep (a summary of your notes)
+
+[KDX Sweep](https://github.com/korodexios/ComfyUI-KDX-Sweep) sends the notes about your images to the model and shows what
+they say about each sampler, model or cfg. It uses the server and the saved key of KDX LLM, nothing else to set up.
+
+Your own page or pack can do the same with `POST /kdx_llm/ask`: `{"url", "model", "system", "prompt", "saved_key",
+"timeout"}` gives `{"status": "ok", "response", "model", "cut"}` (`cut`: the token limit ended the answer), or `status`
+`error` with `error`. The rules for [servers and keys](11-files-and-security.md) are the same as for the nodes.
+
 ### KDX Resolution (image size)
 
 [KDX Resolution](https://github.com/korodexios/ComfyUI-KDX-Resolution) turns an aspect ratio into a size on the

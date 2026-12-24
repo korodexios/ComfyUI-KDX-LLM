@@ -15,6 +15,7 @@ Security:
 """
 
 import asyncio
+import threading
 
 try:
     import requests
@@ -32,6 +33,7 @@ from . import user_prompt_store
 from . import sampling_store
 from . import quick_sampling_presets
 from . import session_store
+from .postprocess import parse_response
 from .kdx_core.profile_resolver import match_all_profiles
 import json
 
@@ -53,6 +55,8 @@ def _body_value(body: dict, key: str, default=""):
 
 
 def _error_message(exc: Exception) -> str:
+    if requests is not None and isinstance(exc, requests.exceptions.ConnectionError):
+        return "No connection to the LLM server. Is it running, and is the address right?"
     msg = str(exc)
     lowered = msg.lower()
     if "401" in lowered or "authentication" in lowered or "api key" in lowered:
@@ -62,7 +66,7 @@ def _error_message(exc: Exception) -> str:
     return msg
 
 
-def _client_from_body(body: dict) -> LLMClient:
+def _client_from_body(body: dict, check_interrupt=None) -> LLMClient:
     url = _resolve_url(_body_value(body, "url", "http://127.0.0.1:8080"))
     api_key = _body_value(body, "api_key", "")
     saved_key = check_key_ref(_body_value(body, "saved_key", ""))
@@ -75,7 +79,40 @@ def _client_from_body(body: dict) -> LLMClient:
         timeout=int(body.get("timeout", 30) or 30),
         max_retries=0,
         provider=provider,
+        check_interrupt=check_interrupt,
     )
+
+
+class _Gone(Exception):
+    """The browser no longer waits for the answer."""
+
+
+def _ask(body: dict, gone: threading.Event) -> dict:
+    """One question, one answer, for other packs and pages. ``gone`` ends it: the server stops generating."""
+    prompt = _body_value(body, "prompt", "").strip()
+    if not prompt:
+        raise ValueError("The prompt is empty")
+
+    def check():
+        if gone.is_set():
+            raise _Gone("cancelled")
+
+    client = _client_from_body({"timeout": 300, **body}, check)
+    system, model = _body_value(body, "system", "").strip(), _body_value(body, "model", "").strip()
+    messages = [{"role": "system", "content": system}] if system else []
+    payload = {"messages": [*messages, {"role": "user", "content": prompt}], "stream": True}
+    if model:
+        payload["model"] = model
+    result = parse_response(client.chat(payload))
+    if not result["response"]:
+        raise ValueError("The model gave no answer" + (": it used all its tokens for thinking"
+                                                       if result["thinking"] else ""))
+    return {
+        "status": "ok",
+        "response": result["response"],
+        "model": result.get("model_used") or model,
+        "cut": result.get("finish_reason") == "length",
+    }
 
 
 def _model_rows(models: list[dict]) -> list[dict]:
@@ -179,6 +216,22 @@ def setup_routes():
                 "status": "error",
                 "error": str(exc),
             }, status=400)
+
+    @routes.post("/kdx_llm/ask")
+    async def do_ask(request):
+        gone = threading.Event()
+        try:
+            body = await request.json()
+            task = asyncio.ensure_future(_run_blocking(_ask, body, gone))
+            while not task.done():
+                await asyncio.wait({task}, timeout=0.3)
+                if request.transport is None or request.transport.is_closing():
+                    gone.set()
+            return web.json_response(task.result())
+        except Exception as exc:
+            return web.json_response({"status": "error", "error": _error_message(exc)}, status=400)
+        finally:
+            gone.set()
 
     @routes.get("/kdx_llm/sessions")
     async def get_sessions(request):

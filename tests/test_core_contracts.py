@@ -632,6 +632,56 @@ class TestServerRoutesHardening(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.routes.check_key_ref(name)
 
+    def _ask(self, body, answer=None, gone=False):
+        import threading
+        seen, event = {}, threading.Event()
+        if gone:
+            event.set()
+
+        class Client:
+            def __init__(self, url, **kw):
+                seen.update(url=url, **kw)
+
+            def chat(self, payload):
+                seen["payload"] = payload
+                seen["check_interrupt"]()
+                return answer
+
+        original, self.routes.LLMClient = self.routes.LLMClient, Client
+        try:
+            return self.routes._ask(body, event), seen
+        finally:
+            self.routes.LLMClient = original
+
+    @staticmethod
+    def _answer(text, reason="stop"):
+        return {"model": "m1", "choices": [{"message": {"role": "assistant", "content": text}, "finish_reason": reason}]}
+
+    def test_ask(self):
+        out, seen = self._ask({"url": "http://127.0.0.1:1", "model": "m", "system": "S", "prompt": " P "},
+                              self._answer("<think>hm</think>Use heun"))
+        self.assertEqual(out, {"status": "ok", "response": "Use heun", "model": "m1", "cut": False})
+        self.assertEqual([m["content"] for m in seen["payload"]["messages"]], ["S", "P"])
+        self.assertEqual((seen["payload"]["model"], seen["timeout"]), ("m", 300))
+        out, seen = self._ask({"url": "http://127.0.0.1:1", "prompt": "P"}, self._answer("half", "length"))
+        self.assertTrue(out["cut"])
+        self.assertNotIn("model", seen["payload"])
+
+    def test_no_connection_is_said_plainly(self):
+        if self.routes.requests is None:
+            self.skipTest("requests is not installed")
+        text = self.routes._error_message(self.routes.requests.exceptions.ConnectionError("HTTPConnectionPool(...)"))
+        self.assertIn("Is it running", text)
+
+    def test_ask_refuses(self):
+        for body, answer in (({"prompt": " "}, None), ({"prompt": "P", "url": "https://example.com"}, None),
+                             ({"prompt": "P", "saved_key": "OPENAI_API_KEY"}, None),
+                             ({"prompt": "P"}, self._answer("<think>only thinking")), ({"prompt": "P"}, self._answer(""))):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                self._ask(body, answer)
+        with self.assertRaises(self.routes._Gone):
+            self._ask({"prompt": "P"}, self._answer("x"), gone=True)
+
     def test_blocking_calls_run_off_event_loop(self):
         import threading
         loop_thread = []

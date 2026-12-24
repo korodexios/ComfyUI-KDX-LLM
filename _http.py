@@ -120,6 +120,7 @@ class LLMClient:
         max_retries: int = 2,
         saved_key: str = "",
         provider: str = "auto",
+        check_interrupt=None,
     ):
         if requests is None:
             raise ImportError(
@@ -132,6 +133,9 @@ class LLMClient:
         self.timeout = max(1, int(timeout))
         self.max_retries = max(0, int(max_retries))
         self.provider = (provider or "auto").strip().lower()
+        # Raises to stop a running request. Default: ComfyUI's Cancel. A caller outside the queue brings its own, or it
+        # would take the Cancel that was meant for the image being made.
+        self._check = check_interrupt or (lambda: _check_interrupt())
         self._session, self._connections = _tracking_session()
         # An allowed server must not be able to send the request on to another one.
         self._session.max_redirects = 0
@@ -189,7 +193,7 @@ class LLMClient:
         finished = False
         try:
             while True:
-                _check_interrupt()
+                self._check()
                 try:
                     kind, value = results.get(timeout=0.1)
                 except queue.Empty:
@@ -239,7 +243,7 @@ class LLMClient:
             if attempt < self.max_retries:
                 again = time.time() + min(1.5 * (attempt + 1), 8.0)
                 while time.time() < again:
-                    _check_interrupt()
+                    self._check()
                     time.sleep(0.1)
 
         raise ConnectionError(
@@ -292,7 +296,7 @@ class LLMClient:
             finally:
                 r.close()
 
-        accumulator = SSEAccumulator(check_interrupt=_check_interrupt)
+        accumulator = SSEAccumulator(check_interrupt=self._check)
 
         chunks = self._watched(work)
         try:
@@ -560,7 +564,7 @@ class LLMClient:
         deadline = time.time() + max(1, timeout)
 
         while time.time() < deadline:
-            _check_interrupt()
+            self._check()
             try:
                 for item in self.get_models_raw():
                     if item.get("id") != model:

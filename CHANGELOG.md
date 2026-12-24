@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0 - 2026-12-24
+
+### Added
+- `POST /kdx_llm/ask`: other packs can ask the model one question through the server and the saved key you already use here
+  (KDX Sweep summarises your notes with it). The same rules for servers and keys apply; closing the request stops the model.
+
+### Changed
+- *Select Model* says in plain words that the server cannot be reached.
+
 ## 0.12.1 - 2026-12-24
 
 ### Fixed

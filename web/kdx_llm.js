@@ -1,8 +1,8 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 import { ComfyWidgets } from "../../scripts/widgets.js";
-import { ensureTheme, showPicker, toast } from "./kdx_llm/theme.mjs?v=0.12.1";
-import { addInfoMenu, followInfoSetting, setupInfo } from "./kdx_llm/infobox.mjs?v=0.12.1";
+import { ensureTheme, showPicker, toast } from "./kdx_llm/theme.mjs?v=0.13.0";
+import { addInfoMenu, followInfoSetting, setupInfo } from "./kdx_llm/infobox.mjs?v=0.13.0";
 
 // ── Node colours by role (LiteGraph's built-in palette values) ──────
 // Applied only to freshly created nodes; a colour the user picked is kept,
